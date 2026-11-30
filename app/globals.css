@@ -7268,3 +7268,14 @@ main h2 {
  .footer-airline-actions > * { max-width: 100%; }
  .footer-airline-actions a { white-space: normal; text-align: center; }
 }
+
+/* Stay dates are collected in the conversation, never inferred from flights. */
+.stay-chat-dates { max-width: 440px; width: 100%; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); color: var(--navy); }
+.stay-chat-dates p { font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+.stay-chat-dates .cal { width: 100%; max-width: 100%; padding: 0; margin-bottom: 16px; }
+.stay-chat-dates label { display: grid; gap: 8px; font-size: 12px; font-weight: 500; }
+.stay-chat-dates input { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--white); padding: 12px; color: var(--navy); font: inherit; }
+.stay-chat-dates small { display: block; margin-top: 12px; color: var(--slate); line-height: 1.5; }
+.stay-chat-dates form > div:last-child { display: flex; gap: 18px; align-items: center; margin-top: 16px; }
+.conversation-stays { display: grid; gap: 12px; min-width: 0; }
+@media (max-width: 600px) { .stay-chat-dates { padding: 14px; } }

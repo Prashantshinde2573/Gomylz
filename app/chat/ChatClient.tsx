@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { StayCard, StayDetails } from "@/components/StayExperience";
 import { filterStays, parseStayFilters, type StayFilters } from "@/lib/stays";
+import { StayDatesInChat } from "@/components/StayDatesInChat";
 import { StayMap } from "@/components/StayMap";
 import { stayQuery, namedStayCity, stayCityName, hotelRequest } from "@/lib/stay-context";
 import ui from "./workspace.module.css";
@@ -12,7 +13,7 @@ import { BagIcon, BedIcon, CalendarIcon, GridIcon, SparkleIcon, CalendarXIcon, C
 import { useSpeech } from "@/components/useSpeech";
 import { DESTINATION_PHOTOS, HERO_POSTER } from "@/lib/assets";
 import { cityForPlace } from "@/lib/airports";
-import { fmtDuration, fmtLong, fmtShort, toISO } from "@/lib/dates";
+import { fmtDuration, fmtLong, fmtShort, toISO, addDays } from "@/lib/dates";
 import { applyFollowUp, makeStays, type Flight, type Idea, type SearchResult, type Stay, type TripQuery, travellersText } from "@/lib/demo";
 import { readChatSeed } from "@/lib/startChat";
 
@@ -300,14 +301,24 @@ export function ChatClient({ id }: { id: string }) {
   }
 
   function openStays() {
-    setKind("stays");setTab("results");setSideView("results");
+    setKind("stays");setSideView("results");
     if(!hotelQuery && result && !pendingHotel.current){
       const destination=result.query.onward?.to ?? result.query.to;
       const name=cityForPlace(destination.code)?.city ?? destination.label;
       pendingHotel.current=`Hotel in ${name}`;
-      say("mylz",`What’s your check-in date in ${name}, and how many nights would you like to stay?`);
+      say("mylz",`Let’s find a stay in ${name}.`);
       requestAnimationFrame(()=>composerRef.current?.focus());
     }
+  }
+
+  function submitStayDates(date: string, nights: number) {
+    if (!result) return;
+    const query: TripQuery = {...result.query, kind:"hotel", tripType:"one-way", to:result.query.onward?.to ?? result.query.to, onward:undefined, date, returnDate:addDays(date,nights)};
+    pendingHotel.current=null;
+    setHotelQuery(query);setStays(makeStays(query));setStayFilters({});
+    setPicked(p=>({...p,stay:undefined}));setKind("stays");setSideView("results");
+    say("user",`Check-in ${fmtShort(date)} · ${nights} night${nights===1?"":"s"}`);
+    say("mylz",`Here are stays in ${stayCityName(query)} for ${fmtShort(date)}–${fmtShort(query.returnDate!)}. Your flights are unchanged.`);
   }
 
   function goToCheckout() {
@@ -438,7 +449,7 @@ export function ChatClient({ id }: { id: string }) {
               ),
             )}
 
-            {!searching && result && flights.length > 0 && <div className="conversation-flights" ref={shortlistRef}>
+            {!searching && kind === "flights" && result && flights.length > 0 && <div className="conversation-flights" ref={shortlistRef}>
               <div className="conversation-results-heading"><p>{flights.length} sample options · {q && travellersText(q)} · prices include taxes</p></div>
               {flights.slice(0,4).map((f) => <article key={f.id} className="inline-flight">
                 <div className="inline-airline"><span>{f.flightNo.slice(0,2)}</span><strong>{f.airline}</strong><small>{f.cabin}</small></div>
@@ -446,6 +457,12 @@ export function ChatClient({ id }: { id: string }) {
                 <div className="inline-fare"><div><small>{fmtShort(f.depDate)} · {q && travellersText(q)}</small><strong>{format(f.priceGBP)} <small>trip total</small></strong></div><button className="btn-dark sm" type="button" disabled={expired} onClick={() => selectFlight(f)}>{expired ? "Expired" : picked.flight?.id === f.id ? "Remove" : "Add to cart"}<FlyIcon/></button></div>
               </article>)}
               <button type="button" className="btn-outline see-all-flights" onClick={() => {setSideView("results");setTab("results"); setShown(flights.length);}}>See all {flights.length} flights <FlyIcon/></button>
+            </div>}
+            {!searching && result && kind === "stays" && !hotelQuery && <StayDatesInChat onSubmit={submitStayDates}/>}
+            {!searching && kind === "stays" && hotelQuery && <div className="conversation-stays">
+              <div className="conversation-results-heading"><p>{visibleStays.length} sample stays · {stayCityName(hotelQuery)} · {fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)}</p></div>
+              {visibleStays.slice(0,4).map(stay=><StayCard key={stay.id} stay={stay} query={hotelQuery} format={format} onRooms={()=>selectStay(stay)} onDetails={()=>setStayDetails({stay,view:"details"})} selected={picked.stay?.id===stay.id}/>)}
+              <button type="button" className="btn-outline see-all-flights" onClick={()=>{setTab("results");setSideView("results");}}>See all stays <FlyIcon/></button>
             </div>}
             {!searching && result && flights.length === 0 && result.query.kind !== "hotel" && <div className="bubble ai">No flights match the current filters. <button type="button" className="link-btn" onClick={() => setFlights(result.flights)}>Clear filters</button></div>}
             {!searching && !result && <div className="conversation-starters">{TRIP_STARTERS.map(({label,icon,prompt}) => <button type="button" key={label} onClick={() => startDraft(prompt)}>{icon}{label}</button>)}</div>}
@@ -627,7 +644,7 @@ export function ChatClient({ id }: { id: string }) {
 
 
 
-              {kind === "stays" && !hotelQuery && <div className="workspace-empty hotel-dates-needed"><h3>When would you like to stay?</h3><p>Tell Mylz your check-in date and checkout date or number of nights. We’ll keep your flight search unchanged.</p><button type="button" className="btn-outline sm" onClick={()=>{openStays();composerRef.current?.focus();}}>Enter dates in chat</button></div>}
+              {kind === "stays" && !hotelQuery && <div className="workspace-empty hotel-dates-needed"><h3>When would you like to stay?</h3><p>Tell Mylz your check-in date and checkout date or number of nights. We’ll keep your flight search unchanged.</p><button type="button" className="btn-outline sm" onClick={()=>{openStays();if(window.innerWidth <= 900) setTab("chat");}}>Enter dates in chat</button></div>}
               {kind === "stays" && hotelQuery && <div className="hotel-filter-bar"><button className="btn-outline sm" type="button" aria-expanded={stayFiltersOpen} onClick={()=>setStayFiltersOpen(!stayFiltersOpen)}>Filters {Object.values(stayFilters).filter(Boolean).length || ""}</button>{Object.values(stayFilters).some(Boolean)&&<button type="button" className="link-btn" onClick={()=>setStayFilters({})}>Clear filters</button>}</div>}
               {kind === "stays" && hotelQuery && stayFiltersOpen && <div className="hotel-filter-inputs"><label>Stars<select value={stayFilters.stars??""} onChange={e=>setStayFilters(f=>({...f,stars:Number(e.target.value)||undefined}))}><option value="">Any rating</option>{[3,4,5].map(n=><option key={n} value={n}>{n} stars</option>)}</select></label><label>Max total ({format(0).replace(/[\d.,\s]/g,"")})<input type="number" min="1" value={stayFilters.maxTotal?Math.round(stayFilters.maxTotal*rate):""} onChange={e=>setStayFilters(f=>({...f,maxTotal:e.target.value?Number(e.target.value)/rate:undefined}))}/></label><label><input type="checkbox" checked={stayFilters.breakfast??false} onChange={e=>setStayFilters(f=>({...f,breakfast:e.target.checked}))}/>Breakfast available</label><label><input type="checkbox" checked={stayFilters.freeCancellation??false} onChange={e=>setStayFilters(f=>({...f,freeCancellation:e.target.checked}))}/>Free cancellation</label></div>}
               {kind === "stays" && hotelQuery && <div className="stay-view-toolbar"><span>Change location in chat — your flights stay saved.</span><div role="group" aria-label="Hotel view"><button type="button" aria-pressed={stayView === "list"} onClick={() => setStayView("list")}>List</button><button type="button" aria-pressed={stayView === "map"} onClick={() => setStayView("map")}>Map</button></div></div>}
