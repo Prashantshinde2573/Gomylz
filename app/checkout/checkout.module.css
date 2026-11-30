@@ -22,3 +22,11 @@
 .page :global(.btn-outline){background:transparent;color:var(--navy);border:1px solid var(--line)}
 
 .fares>label:focus-within{outline:2px solid var(--navy);outline-offset:3px}.fares p{margin:0;padding-top:10px;border-top:1px solid var(--line)}.fares b{line-height:1.2}.priceRow{margin-top:14px}.total{padding-top:18px;margin-top:18px}
+
+:global(.conversation-checkout) .page { min-height:0; padding:20px; border:1px solid var(--line); border-radius:16px; }
+:global(.conversation-checkout) .layout { grid-template-columns:minmax(0,1fr); gap:16px; }
+:global(.conversation-checkout) .summary { position:static; }
+:global(.conversation-checkout) .panel { padding:18px; }
+:global(.conversation-checkout) .heading h1 { font-size:26px; }
+:global(.conversation-checkout) .back { border:0; background:transparent; cursor:pointer; }
+@media(max-width:1100px){:global(.conversation-checkout) .fares,:global(.conversation-checkout) .fieldGrid { grid-template-columns:minmax(0,1fr); }}

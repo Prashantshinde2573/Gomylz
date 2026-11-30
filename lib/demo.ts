@@ -19,6 +19,7 @@ export type TripQuery = {
   adults: number;
   children: number;
   cabin: Cabin;
+  rooms?: number;
 };
 
 export type Flight = {
@@ -318,7 +319,7 @@ export function makeStays(q: TripQuery): Stay[] {
     ["{a} Rooftop Hotel", "Hotel", "Double room · pool", 1.6],
     ["{a} Hostel & Rooms", "Hostel", "Private room · shared lounge", 0.5],
   ];
-  const rooms = Math.max(1, Math.ceil((q.adults + q.children) / 2));
+  const rooms = q.rooms ?? Math.max(1, Math.ceil((q.adults + q.children) / 2));
   return templates
     .map(([name, type, perks, factor], i) => {
       const area = dest.areas[i % 3];

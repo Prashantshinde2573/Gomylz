@@ -7,7 +7,9 @@ import { FlyIcon } from "./Icons";
 import { LOGO } from "@/lib/assets";
 
 export function SiteFooter() {
-  const isAirlines = usePathname() === "/airlines";
+  const pathname = usePathname();
+  const isAirlines = pathname === "/airlines";
+  if (pathname.startsWith("/chat")) return null;
   return (<footer className="footer">
 {isAirlines ? (<section className="footer-airline-cta" id="airline-contact" aria-labelledby="contact-title">
                 <span className="eyebrow">Pilot first. Prove the lift. Then scale.</span>

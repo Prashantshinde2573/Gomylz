@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+registerHooks({resolve(specifier,ctx,next){if(specifier.startsWith('./')&&!specifier.endsWith('.ts')&&ctx.parentURL?.includes('/lib/'))return next(specifier+'.ts',ctx);return next(specifier,ctx);}});
+const {collectStayIntake:collect,stayQuestion:question,completedStay:complete}=await import('../lib/stay-intake.ts');
+const today='2026-11-30';
+let s=collect('I want stays in Dubai',today);
+assert.equal(question(s).step,'dates');assert.equal(s.adults,undefined);
+s=collect('2026-12-10 to 2026-12-14',today,s);assert.equal(s.nights,4);assert.equal(question(s).step,'guests');
+s=collect('two',today,s);assert.equal(s.adults,2);assert.equal(question(s).step,'rooms');
+s=collect('1 room',today,s);assert.equal(question(s),null);assert.equal(complete(s).rooms,1);
+const full=collect('Dubai 18 December 2026 for three nights, 2 guests and 1 room',today);assert.equal(question(full),null);assert.equal(full.end,'2026-12-21');
+const flight={...complete(full),kind:'flight',date:'2026-12-01',adults:2};
+const fromFlight=collect('',today,{},flight);assert.equal(fromFlight.date,undefined);assert.equal(fromFlight.adults,2);assert.equal(question(fromFlight).step,'dates');
+const dated=collect('2026-12-12 for 2 nights',today,fromFlight);assert.equal(question(dated).step,'rooms');
+assert.equal(question(collect('Dubai 2026-02-30 for 2 nights',today)).step,'dates');
+assert.equal(question(collect('Dubai 2026-12-14 2026-12-10',today)).step,'dates');
+assert.equal(collect('change to 5 nights',today,full).end,'2026-12-23');
+console.log('PASS: conversational dates, nights, missing guests/rooms, known flight passengers, valid ranges and follow-up changes.');

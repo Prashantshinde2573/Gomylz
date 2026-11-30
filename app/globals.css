@@ -7279,3 +7279,14 @@ main h2 {
 .stay-chat-dates form > div:last-child { display: flex; gap: 18px; align-items: center; margin-top: 16px; }
 .conversation-stays { display: grid; gap: 12px; min-width: 0; }
 @media (max-width: 600px) { .stay-chat-dates { padding: 14px; } }
+
+.conversation-trip { padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--white); color:var(--navy); display:grid; gap:14px; }
+.conversation-trip > div { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.conversation-trip > div:first-child { align-items:flex-start; flex-direction:column; font-size:12px; }
+.conversation-trip span { color:var(--slate); }
+.conversation-flight-details { border:1px solid var(--line); border-radius:16px; padding:20px; background:var(--white); color:var(--navy); min-width:0; }
+.conversation-flight-details h2 { font-size:24px; margin:16px 0; }
+.conversation-flight-details .segment { flex-wrap:wrap; gap:14px; }
+.conversation-flight-details .details-foot { position:static; flex-wrap:wrap; padding:16px 0 0; }
+.inline-details-link { margin-top:10px; font-size:12px; }
+.conversation-checkout { min-width:0; }

@@ -2,3 +2,11 @@
 @media(max-width:1200px){.card{grid-template-columns:76px minmax(0,1fr);gap:12px}.cardPhoto{width:76px;height:90px}.cardPrice{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}.cardPrice>div{margin-left:auto}.cardPrice>small{display:none}}
 @media(max-width:600px){.drawer{border-radius:0}.header,.body{padding:20px}.header h2{font-size:23px}.footer{padding:14px 18px;gap:10px;flex-wrap:wrap}.footer>div{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}.footer strong{font-size:22px}.footer small{font-size:10px;max-width:none}.footer>button:last-child{flex:1;justify-content:center}.photoGrid{grid-template-rows:70px 70px}.ratePrice{max-width:120px}.rates label{flex-wrap:wrap;padding:14px}.ratePrice{margin-left:27px;max-width:none!important;width:100%;text-align:left;display:flex;justify-content:space-between}.ratePrice strong{font-size:17px}.roomToggle>span{max-width:155px;font-size:10px}.gallery>img{height:280px}}
 @media(prefers-reduced-motion:reduce){.overlay *{animation:none!important;transition:none!important}}
+
+.inline { min-width:0; width:100%; }
+.inline .drawer { width:100%; height:auto; max-height:none; border:1px solid var(--line); border-radius:16px; box-shadow:none; }
+.inline .body { overflow:visible; }
+.inline .header,.inline .body { padding:18px; }
+.inline .header h2 { font-size:22px; }
+.inline .footer { padding:16px 18px; flex-wrap:wrap; }
+.inline .footer small { max-width:none; }
