@@ -14,6 +14,12 @@
   --ink: #03101d;
   --cyan: #00c4cc;
   --cyan-hover: var(--ice);
+  /* Action foreground and surface must change as a pair in every state. */
+  --action-fill: var(--navy-deep);
+  --action-ink: var(--white);
+  --action-hover-fill: #183149;
+  --action-hover-ink: var(--white);
+  --action-transition: background-color .15s ease, border-color .15s ease, color .15s ease;
   --teal: #07868b;
   --ice: #a9f3f6;
   --mist: #dffbfc;
@@ -232,14 +238,16 @@ mark {
   color: var(--navy);
 }
 
-/* Secondary: soft grey */
+/* Dark-filled actions share one foreground/surface pair site-wide. */
 .btn-dark {
-  background: var(--panel);
-  color: var(--navy);
+  background: var(--navy);
+  color: var(--action-ink);
 }
 
-.btn-dark:hover {
-  background: var(--line);
+.btn-dark:is(:hover, :active, :focus-visible):not(:disabled) {
+  background: var(--action-hover-fill);
+  color: var(--action-hover-ink);
+  border-color: var(--action-hover-fill);
 }
 
 /* Outline */
@@ -251,10 +259,8 @@ mark {
   border-color: var(--line);
 }
 
-.btn-ghost:hover,
-.btn-outline:hover,
-.more:hover {
-  border-color: var(--navy);
+:is(.btn-ghost, .btn-outline, .more):is(:hover, :active, :focus-visible) {
+  border-color: currentColor;
 }
 
 .on-dark {
@@ -5109,18 +5115,19 @@ main h2 {
 }
 
 
-/* The live site pairs its cyan action fill with deep navy text. */
+/* Shared primary action states. Keep the foreground paired with the dark fill,
+   including inside components that override only the background. */
 :is(.nav-cta, .nav .new-chat, .search-card .search-btn, .btn-accent, .lets-go, .go, .trip-bar .btn-accent),
 .preview-steps button[aria-pressed="true"] {
-  background: var(--navy-deep);
-  color: white;
-  border-color: var(--navy-deep);
+  background: var(--action-fill);
+  color: var(--action-ink);
+  border-color: var(--action-fill);
 }
 
-:is(.nav-cta, .nav .new-chat, .search-card .search-btn, .btn-accent, .lets-go, .go, .trip-bar .btn-accent):hover {
-  background: var(--cyan-hover);
-  color: var(--navy-deep);
-  border-color: var(--cyan-hover);
+:is(.nav-cta, .nav .new-chat, .search-card .search-btn, .btn-dark, .btn-accent, .lets-go, .go, .trip-bar .btn-accent):is(:hover, :active, :focus-visible):not(:disabled) {
+  background: var(--action-hover-fill);
+  color: var(--action-hover-ink);
+  border-color: var(--action-hover-fill);
 }
 
 .nav.is-over-hero .nav-link.signin {
@@ -7236,7 +7243,7 @@ main h2 {
 .footer .cta-form input { height: 42px; font-size: 14px; }
 .footer .cta-form .mic, .footer .cta-form .go { width: 40px; height: 40px; flex: none; border-radius: 50%; }
 .footer .cta-form .go { background: var(--navy-deep); color: var(--white); }
-.footer .cta-form .go:hover { background: var(--teal); }
+.footer .cta-form .go:is(:hover, :active, :focus-visible) { background: var(--action-hover-fill); color: var(--action-hover-ink); }
 .footer .footer-pitch h2 { color: var(--white); }
 .footer .footer-legal { font-size: 11px; padding-top: 22px; margin-top: 8px; }
 
@@ -7290,3 +7297,6 @@ main h2 {
 .conversation-flight-details .details-foot { position:static; flex-wrap:wrap; padding:16px 0 0; }
 .inline-details-link { margin-top:10px; font-size:12px; }
 .conversation-checkout { min-width:0; }
+
+/* One motion treatment for every dark-filled action, including icon actions. */
+:is(.nav-cta, .nav .new-chat, .search-card .search-btn, .btn-dark, .btn-accent, .lets-go, .go, .trip-bar .btn-accent) { transition: var(--action-transition); }

@@ -30,3 +30,16 @@
 :global(.conversation-checkout) .heading h1 { font-size:26px; }
 :global(.conversation-checkout) .back { border:0; background:transparent; cursor:pointer; }
 @media(max-width:1100px){:global(.conversation-checkout) .fares,:global(.conversation-checkout) .fieldGrid { grid-template-columns:minmax(0,1fr); }}
+
+/* Checkout reuses the cart drawer, including on wide desktop viewports. */
+.embedded{min-height:0;padding:0 20px max(24px,env(safe-area-inset-bottom));background:var(--white);overflow-wrap:anywhere}
+.embedded .back{border:0;background:none;cursor:pointer;margin:0 0 20px;padding:0;min-height:40px;font:inherit;font-size:14px}
+.embedded .heading h1{font-size:28px;line-height:1.2}.embedded .heading p{font-size:14px}
+.embedded .layout{grid-template-columns:minmax(0,1fr);gap:20px}
+.embedded .summary{position:static;grid-row:auto;gap:16px}
+.embedded .panel{padding:18px;border-radius:16px}
+.embedded .fares,.embedded .fieldGrid{grid-template-columns:minmax(0,1fr)}
+.embedded .fares>label{display:flex;padding:16px}.embedded .fares b{text-align:left}
+.embedded .fieldGrid label{font-size:14px}.embedded .fieldGrid input{font-size:16px}
+.embedded .panel h2{font-size:20px}.embedded .priceRow{font-size:14px}.embedded .privacy{font-size:12px}
+.embedded .success{padding:24px 18px;margin:0}

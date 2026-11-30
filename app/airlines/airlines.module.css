@@ -358,7 +358,8 @@
   transform: none;
   box-shadow: none;
 }
-.page main > section:not(.hero) .primary:hover { background: var(--navy-2); }
+.page main > section:not(.hero) .primary { transition: var(--action-transition); }
+.page main > section:not(.hero) .primary:is(:hover, :active, :focus-visible) { background: var(--action-hover-fill); color: var(--action-hover-ink); transform: none; }
 @media (max-width: 1000px) {
   .demandHeader { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
   .demandHeader > a { justify-self: start; }
@@ -467,7 +468,7 @@
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 .demo :global(.btn-accent) { background: var(--navy); color:var(--white); }
-.demo :global(.btn-accent):hover { background: var(--navy-2); }
+.demo :global(.btn-accent):is(:hover, :active, :focus-visible) { background: var(--action-hover-fill); color: var(--action-hover-ink); }
 .demo :global(.btn-outline) { background: transparent; color:var(--navy); border-color: var(--line); }
 .demo :global(.btn-outline):hover { border-color: var(--navy); }
 .demo {

@@ -79,6 +79,8 @@ export function ChatClient({ id }: { id: string }) {
   const [stayView, setStayView] = useState<"list" | "map">("list");
   const [kind, setKind] = useState<"flights" | "stays">("flights");
   const [shown, setShown] = useState(4);
+  const [flightsExpanded, setFlightsExpanded] = useState(true);
+  useEffect(() => { setFlightsExpanded(kind === "flights"); }, [kind]);
   const [staysShown, setStaysShown] = useState(4);
   const [details, setDetails] = useState<Flight | null>(null);
   const [picked, setPicked] = useState<{ flight?: Flight; stay?: Stay }>({});
@@ -300,16 +302,6 @@ export function ChatClient({ id }: { id: string }) {
     window.requestAnimationFrame(() => composerRef.current?.focus());
   }
 
-  useEffect(() => {
-    if (!details && !stayDetails && !checkoutId) return;
-    const frame = requestAnimationFrame(() => {
-      const panel = transcriptRef.current;
-      const content = panel?.querySelector<HTMLElement>(checkoutId ? ".conversation-checkout" : details ? ".conversation-flight-details" : '[aria-label="Hotel details"], [aria-label^="Select room"]');
-      if (panel && content) panel.scrollTo({top:panel.scrollTop + content.getBoundingClientRect().top - panel.getBoundingClientRect().top - 16, behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [details, stayDetails, checkoutId]);
-
   // Selecting an option keeps the visitor in the workspace.
   function selectFlight(f: Flight) {
     if (!result || secondsLeft <= 0) return;
@@ -353,7 +345,7 @@ export function ChatClient({ id }: { id: string }) {
     try {
       const checkoutId = crypto.randomUUID();
       window.sessionStorage.setItem(`mylz-checkout-${checkoutId}`, JSON.stringify({flight:picked.flight,query:result.query,stay:picked.stay,stayQuery:hotelQuery,chatId:id,expiresAt:picked.flight ? expiresAt.current : Date.now()+HOLD_SECONDS*1000}));
-      setCheckoutId(checkoutId);setDetails(null);setStayDetails(null);setTab("chat");
+      setCheckoutId(checkoutId);setDetails(null);setStayDetails(null);setSideView("cart");setTab("results");
     } catch { say("mylz", "Your selection could not be saved. Allow session storage and try again."); }
   }
 
@@ -382,7 +374,7 @@ export function ChatClient({ id }: { id: string }) {
   // Modal details and drawers keep keyboard focus contained and return it on close.
   useEffect(() => {
     const cartOpen=tab==="results" && sideView==="cart";
-    if (!login && !details && !historyOpen && !cartOpen) return;
+    if (stayDetails || (!login && !details && !historyOpen && !cartOpen)) return;
     const previous=document.activeElement as HTMLElement|null;
     const selector=details ? '[data-flight-dialog]' : login ? '.sheet[role="dialog"]' : historyOpen ? '.chat-history-drawer' : '.results-pane';
     const dialog=workspaceRef.current?.querySelector<HTMLElement>(selector);
@@ -400,7 +392,7 @@ export function ChatClient({ id }: { id: string }) {
     };
     window.addEventListener("keydown",onKey);
     return()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",onKey);document.body.style.overflow=previousOverflow;previous?.focus();};
-  }, [login,details,historyOpen,tab,sideView]);
+  }, [login,details,historyOpen,tab,sideView,stayDetails,checkoutId]);
 
   useEffect(() => {
     if (tab === "results" && result && !searching && window.innerWidth <= 900) {
@@ -455,7 +447,7 @@ export function ChatClient({ id }: { id: string }) {
 
           <div className="chat-transcript" ref={transcriptRef} role="log" aria-live="polite" aria-relevant="additions">
             {messages.length === 0 && !searching && (
-              <div className="chat-welcome"><h2>One conversation.<br/>Your next journey.</h2><p>Tell me where you want to go, when you’d like to leave, or what you have in mind.</p></div>
+              <div className="chat-welcome"><h2>One conversation.<br/>Your next journey.</h2><p>Tell me where you want to go, when you’d like to leave,<br className="welcome-copy-break"/> or what you have in mind.</p></div>
             )}
 
             {messages.map((m) =>
@@ -499,8 +491,10 @@ export function ChatClient({ id }: { id: string }) {
               ),
             )}
 
-            {!searching && kind === "flights" && result && flights.length > 0 && <div className="conversation-flights" ref={shortlistRef}>
-              <div className="conversation-results-heading"><p>{flights.length} sample options · {q && travellersText(q)} · prices include taxes</p></div>
+            {!searching && result && flights.length > 0 && <div className="conversation-flights" ref={shortlistRef}>
+              <button type="button" className="flight-results-toggle" aria-expanded={flightsExpanded} aria-controls="saved-flight-results" onClick={()=>setFlightsExpanded(value=>!value)}><span><strong>Flights{q ? ` · ${q.from?.code ?? ""} → ${q.to.code}` : ""}</strong><small>{flights.length} options · {q && fmtShort(q.date)} · {q && travellersText(q)}</small></span><span>{flightsExpanded?"Minimize":"Maximize"}{flightsExpanded?<ChevronLeftIcon/>:<ChevronRightIcon/>}</span></button>
+              <div id="saved-flight-results" className="saved-flight-results" hidden={!flightsExpanded}>
+              <div className="conversation-results-heading"><p>Sample prices include taxes</p></div>
               {flights.slice(0,shown).map((f) => <article key={f.id} className="inline-flight compact-flight">
                 <div className="compact-flight-head"><div><span className="airline-monogram">{f.flightNo.slice(0,2)}</span><strong>{f.airline}</strong><small>{f.cabin}</small></div><div><strong>{format(f.priceGBP)}</strong><small>Trip total</small></div></div>
                 <div className="compact-flight-route"><div><strong>{f.depTime}</strong><span>{f.fromCode}</span></div><span>{fmtDuration(f.durationMin)} · {f.stops ? "1 stop" : "Direct"}</span><div><strong>{f.arrTime}</strong><span>{f.toCode}{f.arrDate!==f.depDate?" +1":""}</span></div></div>
@@ -508,6 +502,7 @@ export function ChatClient({ id }: { id: string }) {
               </article>)}
               {shown < flights.length && <button type="button" className="btn-outline see-all-flights" onClick={()=>setShown(count=>Math.min(count+4,flights.length))}>View More · {Math.min(4,flights.length-shown)} more flights</button>}
 
+              </div>
             </div>}
             {!searching && !stayDraft && kind === "stays" && hotelQuery && <div className="conversation-stays">
               <div className="conversation-results-heading"><p>{visibleStays.length} sample stays · {stayCityName(hotelQuery)} · {fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)} · {hotelQuery.rooms ?? 1} room{hotelQuery.rooms === 1 ? "" : "s"}</p></div>
@@ -530,8 +525,7 @@ export function ChatClient({ id }: { id: string }) {
               <div>{picked.flight && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,flight:undefined}));setCheckoutId(null);}}>Remove flight</button>}{picked.stay && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,stay:undefined}));setCheckoutId(null);}}>Remove stay</button>}{picked.flight && <button type="button" className="btn-outline sm" onClick={openStays}>Explore stays <BedIcon size={15}/></button>}<button type="button" className="btn-dark sm" disabled={Boolean(picked.flight)&&expired} onClick={goToCheckout}>Review trip · {format(tripTotal)}</button></div>
             </div>}
 
-      {stayDetails && activeHotelQuery && <StayDetails inline key={`${stayDetails.stay.id}-${stayDetails.view}`} stay={stayDetails.stay} query={activeHotelQuery} format={format} initialView={stayDetails.view} onClose={()=>setStayDetails(null)} onBook={confirmStay}/>}
-            {checkoutId && <div className="conversation-checkout"><CheckoutClient key={checkoutId} id={checkoutId} onReturn={()=>setCheckoutId(null)}/></div>}
+      {stayDetails && activeHotelQuery && <StayDetails key={`${stayDetails.stay.id}-${stayDetails.view}`} stay={stayDetails.stay} query={activeHotelQuery} format={format} initialView={stayDetails.view} onClose={()=>setStayDetails(null)} onBook={confirmStay}/>}
             {!searching && suggestions.length > 0 && (
               <div className="suggest">
 
@@ -580,9 +574,9 @@ export function ChatClient({ id }: { id: string }) {
           </form>
         </section>
 
-        <section className="results-pane" role={tab==="results"&&sideView==="cart"?"dialog":undefined} aria-modal={tab==="results"&&sideView==="cart"?true:undefined} aria-label={sideView==="cart"?"Your cart":"Results"} ref={resultsRef} tabIndex={-1}>
+        <section className="results-pane" role={tab==="results"&&sideView==="cart"?"dialog":undefined} aria-modal={tab==="results"&&sideView==="cart"?true:undefined} aria-label={sideView==="cart"?(checkoutId?"Checkout":"Your cart"):"Results"} ref={resultsRef} tabIndex={-1}>
           <div className="side-panel-header"><div className="side-panel-nav" role="group" aria-label="Results panel view"><button type="button" aria-pressed={sideView === "results"} onClick={() => setSideView("results")}>All results</button><button type="button" aria-pressed={sideView === "cart"} onClick={() => setSideView("cart")}>Cart <span>{[picked.flight,picked.stay].filter(Boolean).length}</span></button></div><button type="button" className="side-panel-close" aria-label="Close side panel" onClick={() => setTab("chat")}><CloseIcon size={16}/></button></div>
-          {sideView === "cart" ? (<section className="selection-cart" aria-label="Selected trip items">
+          {sideView === "cart" ? (<><div className="sidebar-checkout" hidden={!checkoutId}>{checkoutId && <CheckoutClient key={checkoutId} id={checkoutId} onReturn={()=>setCheckoutId(null)} embedded/>}</div><section hidden={Boolean(checkoutId)} className="selection-cart" aria-label="Selected trip items">
         <h2 className="side-cart-title">Your cart</h2>
         <div className="cart-items">
           {picked.flight && <div className="cart-item"><span className="cart-item-icon"><FlyIcon/></span><div><small>FLIGHT</small><strong>{picked.flight.fromCode} → {picked.flight.toCode}</strong><span>{picked.flight.airline} · {fmtShort(picked.flight.depDate)}</span><span>{picked.flight.depTime}–{picked.flight.arrTime} · {fmtDuration(picked.flight.durationMin)} · {picked.flight.stops ? "1 stop" : "Direct"}</span></div><button type="button" className="cart-remove" aria-label="Remove flight from cart" onClick={() => setPicked(p=>({...p,flight:undefined}))}><CloseIcon size={15}/></button></div>}
@@ -591,7 +585,7 @@ export function ChatClient({ id }: { id: string }) {
         {(picked.flight || picked.stay) ? <div className="cart-checkout"><div aria-live="polite"><small>Estimated total</small><strong>{format(tripTotal)}</strong></div><button type="button" className="btn-dark" disabled={Boolean(picked.flight) && expired} onClick={goToCheckout}>Go to Checkout <FlyIcon/></button></div> : <div className="cart-empty"><p>Your cart is empty.</p><button type="button" className="btn-outline sm" onClick={() => {if(result)setSideView("results");else setTab("chat");}}>Browse results</button></div>}
         {picked.stay?.booking && <p className="cart-local-tax">Estimated {format(picked.stay.booking.cityTaxGBP)} city tax paid at the hotel.</p>}
         {picked.flight && expired && <p className="cart-expired">Refresh flight results to continue.</p>}
-      </section>) : <>
+      </section></>) : <>
 
 
           {searching && (

@@ -175,7 +175,7 @@
 .workspace :global(.segment>div:not(.segment-mid)){text-align:left}
 /* Two button variants: dark primary, outlined secondary. */
 .workspace :global(.btn-dark),.workspace :global(.flight-foot .btn-dark),.workspace :global(.inline-fare .btn-dark),.workspace :global(.see-all-flights){background:var(--navy);color:var(--white);border:1px solid var(--navy);box-shadow:none}
-.workspace :global(.btn-dark:hover),.workspace :global(.see-all-flights:hover){background:var(--navy-deep);color:var(--white)}
+.workspace :global(.btn-dark:is(:hover,:active,:focus-visible):not(:disabled)),.workspace :global(.see-all-flights:is(:hover,:active,:focus-visible):not(:disabled)){background:var(--action-hover-fill);color:var(--action-hover-ink);border-color:var(--action-hover-fill)}
 .workspace :global(.btn-outline){background:transparent;color:var(--navy);border:1px solid var(--line);box-shadow:none}
 .workspace :global(.suggest .chip),.workspace :global(.conversation-starters button){background:transparent;border:1px solid var(--workspace-edge);color:var(--ice)}
 .workspace :global(.chat-form .go){background:var(--navy-deep);color:var(--white);border:1px solid var(--workspace-edge)}
@@ -237,8 +237,7 @@
 .workspace :global(.side-panel-header .side-panel-nav){margin:0;position:static;box-shadow:none}
 .workspace :global(.side-panel-close){display:grid;place-items:center;width:30px;height:30px;flex:none;background:var(--white);color:var(--slate);border:1px solid var(--line);border-radius:50%}
 @media(max-width:900px){.workspace :global(.side-panel-header){position:sticky;top:var(--nav-h);background:var(--ground);padding:6px 0;z-index:5}}
-.workspace :global(.see-all-flights){background:transparent;color:var(--ice);border:1px solid var(--workspace-edge)}
-.workspace :global(.see-all-flights:hover){background:var(--workspace-edge);color:var(--white);border-color:var(--fog)}
+.workspace :global(.see-all-flights){background:transparent;color:var(--navy);border:1px solid var(--line);transition:var(--action-transition)}
 .workspace :global(.hotel-filter-bar){display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .workspace :global(.hotel-filter-bar button){font-size:11px;padding:8px 12px}
 .workspace :global(.hotel-filter-inputs){display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--white);margin-bottom:16px}
@@ -418,3 +417,18 @@
 .workspace :global(.stay-message-count>div){display:flex;flex-wrap:wrap;gap:7px}
 .workspace :global(.stay-message-count .chip){padding:8px 13px;font-size:12px;box-shadow:none;border:1px solid #d7e2e5;background:white;color:#142438}
 @media(max-width:600px){.workspace :global(.bubble.ai){padding:15px;max-width:100%;font-size:14px;border-radius:6px 20px 20px 20px}.workspace :global(.bubble.user){font-size:14px;padding:11px 16px;max-width:90%}.workspace :global(.stay-message-input){width:100%}.workspace :global(.stay-message-count label){flex-wrap:wrap}}
+
+@media(max-width:600px){.workspace :global(.welcome-copy-break){display:none}}
+
+/* Keep earlier flight options available while planning a stay. */
+.workspace :global(.flight-results-toggle){display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--white);color:var(--navy);font:inherit;text-align:left;cursor:pointer}
+.workspace :global(.flight-results-toggle>span:first-child){display:grid;gap:6px;min-width:0}
+.workspace :global(.flight-results-toggle strong){font-size:16px;font-weight:600}
+.workspace :global(.flight-results-toggle small){font-size:13px;color:var(--slate);line-height:1.5}
+.workspace :global(.flight-results-toggle>span:last-child){display:flex;align-items:center;gap:8px;font-size:13px;color:var(--teal);flex:none}
+.workspace :global(.flight-results-toggle svg){width:16px;height:16px}
+.workspace :global(.saved-flight-results){display:grid;gap:8px;min-width:0}
+.workspace :global(.saved-flight-results[hidden]),.workspace :global(.selection-cart[hidden]),.workspace :global(.sidebar-checkout[hidden]){display:none!important}
+.workspace :global(.conversation-trip){margin-top:24px;margin-bottom:20px}
+.workspace :global(.sidebar-checkout){min-width:0;flex:1}
+@media(max-width:600px){.workspace :global(.flight-results-toggle){padding:14px;gap:10px}.workspace :global(.flight-results-toggle strong){font-size:14px}}

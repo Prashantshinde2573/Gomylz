@@ -10,3 +10,9 @@
 .inline .header h2 { font-size:22px; }
 .inline .footer { padding:16px 18px; flex-wrap:wrap; }
 .inline .footer small { max-width:none; }
+
+/* Drawer content stays independent of the chat layout and viewport width. */
+.drawer{height:100dvh;max-height:100dvh;border-radius:24px 0 0 24px}
+.header{padding-right:76px}.header h2{margin-right:0}.header p{margin:0}.header .textButton{min-height:24px}
+.close{width:40px;height:40px;cursor:pointer}.body>.title h3{font-size:24px;line-height:1.3}.body>.address{font-size:14px;margin:12px 0 0}.body h4{font-size:14px;line-height:1.5}.description,.readMore p{font-size:16px;line-height:1.7}.readMore summary,.amenityList{font-size:14px}.amenityList span{min-width:0}.amenityList svg{flex:none}.note{font-size:12px}.footer>div{min-width:0}.footer strong{font-size:24px;line-height:1.25}.footer small{font-size:12px}.footer button{min-height:44px;font-size:14px}.roomToggle{flex-wrap:wrap}.rates label{display:grid;grid-template-columns:18px minmax(0,1fr)}.ratePrice{grid-column:2;max-width:none;text-align:left}.rates p,.rates small,.ratePrice>span{font-size:13px}.rates strong{font-size:16px}
+@media(max-width:600px){.drawer{border-radius:0}.header{padding-right:70px}.footer>div{display:grid;justify-content:start}.ratePrice{margin-left:0;width:auto;display:grid}.amenityList{gap:14px 10px}.body>.title h3{font-size:22px}}
