@@ -6735,7 +6735,7 @@ main h2 {
   object-fit: cover;
   object-position: 35% center;
 }
-.journey-panel[data-step="4"] .journey-background { object-position: left center; }
+.journey-panel[data-step="2"] .journey-background { object-position: left center; }
 .journey-panel::before {
   content: "";
   position: absolute;
@@ -6761,7 +6761,7 @@ main h2 {
   .journey-panel .journey-content,
   .journey-panel[data-active="false"] .journey-content {
     position: absolute; inset: 24px auto 22px 88px;
-    width: calc(var(--journey-width, 100vw) - 406px);
+    width: calc(var(--journey-width, 100vw) - 230px);
     padding: 0; overflow: hidden;
   }
   .journey-content { transition: opacity .3s ease, transform .65s cubic-bezier(.22,.7,.2,1), visibility .3s; }
@@ -7300,3 +7300,51 @@ main h2 {
 
 /* One motion treatment for every dark-filled action, including icon actions. */
 :is(.nav-cta, .nav .new-chat, .search-card .search-btn, .btn-dark, .btn-accent, .lets-go, .go, .trip-bar .btn-accent) { transition: var(--action-transition); }
+
+/* Compact combined stages with wider, readable minimized rails. */
+.booking-journey .journey-ui-head{margin-bottom:8px}
+.booking-journey .journey-message{margin-block:6px;padding:8px 10px}
+.booking-journey .journey-result{padding:7px 8px;margin-top:6px}
+.booking-journey .journey-input{margin-top:10px;padding:7px 9px}
+.booking-journey .journey-sample{margin-top:8px}
+.booking-journey .journey-visual{margin-top:16px}
+@media(min-width:761px){
+ .journey-panels{height:440px;min-height:440px}
+ .journey-panel{flex-basis:116px}
+ .journey-tab{width:116px;padding-block:24px}
+ .journey-tab-label{font-size:16px}
+ .journey-panel .journey-content,.journey-panel[data-active="false"] .journey-content{inset:20px auto 20px 116px;width:calc(var(--journey-width,100vw) - 286px);overflow-y:auto;scrollbar-width:thin}
+ .journey-content h3{max-width:32ch;font-size:clamp(24px,2.4vw,34px)}
+ .journey-ui{width:min(100%,420px)}
+}
+@media(max-width:760px){
+ .journey-panels{height:570px}
+ .journey-panel,.journey-panel[data-active="true"]{flex-basis:76px}
+ .journey-panel[data-active="true"]{flex-basis:494px}
+ .journey-tab{height:76px;min-height:76px;gap:12px;padding:14px 20px}
+ .journey-tab-label{font-size:14px;text-align:left;line-height:1.4}
+ .journey-panel .journey-content,.journey-panel[data-active="true"] .journey-content{top:76px;height:418px;overflow-y:auto;overscroll-behavior:contain}
+ .journey-content h3{font-size:21px}
+ .booking-journey .journey-visual{margin-top:12px}
+}
+
+/* Two-line headings sit beside the UI so neither stage needs an inner scroll. */
+.booking-journey .journey-content h3 span{display:block}
+@media(min-width:1001px){
+ .journey-panel .journey-content,.journey-panel[data-active="false"] .journey-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:24px;overflow:visible}
+ .booking-journey .journey-content h3{max-width:none;font-size:clamp(20px,2.05vw,32px);line-height:1.2;align-self:start;margin-top:8px}
+ .booking-journey .journey-visual{min-width:0;margin-top:0;min-height:0}
+ .booking-journey .journey-ui{width:100%;max-width:440px}
+}
+@media(max-width:1000px){
+ .booking-journey .journey-panels{display:flex;flex-direction:column;height:auto;min-height:0}
+ .booking-journey .journey-panel,.booking-journey .journey-panel[data-active="true"]{display:block;flex:0 0 auto;border-inline-end:0}
+ .booking-journey .journey-tab{width:100%;height:auto;min-height:76px;padding:14px 20px;flex-direction:row;justify-content:start;gap:12px}
+ .booking-journey .journey-tab-label{writing-mode:horizontal-tb;transform:none;text-align:left;font-size:14px;line-height:1.4}
+ .booking-journey .journey-number{flex:none}
+ .booking-journey .journey-panel .journey-content{position:relative;inset:auto;width:auto;height:auto;max-height:none;padding:0 20px 20px;overflow:visible;transform:none}
+ .booking-journey .journey-panel[data-active="false"] .journey-content{display:none}
+ .booking-journey .journey-content h3{font-size:clamp(18px,4.8vw,26px);line-height:1.2;margin:0}
+ .booking-journey .journey-visual{margin-top:16px;min-height:0}
+ .booking-journey .journey-ui{width:100%;max-width:440px;margin-inline:auto}
+}
