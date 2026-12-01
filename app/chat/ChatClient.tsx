@@ -7,7 +7,6 @@ import { Menu, ShoppingBag, Plus, MessageSquare } from "lucide-react";
 import { StayCard, StayDetails } from "@/components/StayExperience";
 import { filterStays, parseStayFilters, type StayFilters } from "@/lib/stays";
 import { FlightDetailsPopup } from "@/components/FlightDetailsPopup";
-import { CheckoutClient } from "@/app/checkout/CheckoutClient";
 import { StayDatesInChat, StayCountInChat } from "@/components/StayDatesInChat";
 import { StayMap } from "@/components/StayMap";
 import { stayQuery, namedStayCity, stayCityName } from "@/lib/stay-context";
@@ -61,7 +60,6 @@ export function ChatClient({ id }: { id: string }) {
   const router = useRouter();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<{id:string;title:string}[]>([]);
-  const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [sideView, setSideView] = useState<"results" | "cart">("results");
   const [tab, setTab] = useState<"chat" | "results">("chat");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -143,7 +141,7 @@ export function ChatClient({ id }: { id: string }) {
         if (hotels) parts.push(`${makeStays(hotels).length} stays`);
         say("mylz", parts.length ? `${parts.join(" and ")} found. Compare the shortlist below, or see all options.` : "No options match these dates. Try a later onward departure.", true);
         // Keep results in the conversation until the visitor chooses See all.
-        setCheckoutId(null);
+
       } catch {
         say("mylz", "Something went wrong with that search. Please try again.");
       } finally {
@@ -307,14 +305,14 @@ export function ChatClient({ id }: { id: string }) {
     if (!result || secondsLeft <= 0) return;
     setPicked(p => ({...p, flight:p.flight?.id === f.id ? undefined : f}));
     setDetails(null);
-    setCheckoutId(null);
+
     if (picked.flight?.id !== f.id) {setSideView("cart");setTab("results");}
     if (picked.flight?.id !== f.id) say("mylz", `${f.airline} to ${f.toCity} added to your trip. Explore stays or review your trip when you’re ready.`);
   }
 
   function selectStay(stay: Stay) { setStayDetails({stay,view:"rooms"}); }
   function confirmStay(stay: Stay) {
-    setPicked(p => ({...p,stay}));setStayDetails(null);setCheckoutId(null);setSideView("cart");setTab("results");
+    setPicked(p => ({...p,stay}));setStayDetails(null);setSideView("cart");setTab("results");
     say("mylz",`${stay.name} added to your trip for ${stay.nights} nights. You can keep comparing or review your trip below.`);
   }
 
@@ -345,7 +343,7 @@ export function ChatClient({ id }: { id: string }) {
     try {
       const checkoutId = crypto.randomUUID();
       window.sessionStorage.setItem(`mylz-checkout-${checkoutId}`, JSON.stringify({flight:picked.flight,query:result.query,stay:picked.stay,stayQuery:hotelQuery,chatId:id,expiresAt:picked.flight ? expiresAt.current : Date.now()+HOLD_SECONDS*1000}));
-      setCheckoutId(checkoutId);setDetails(null);setStayDetails(null);setSideView("cart");setTab("results");
+      router.push(`/checkout/${checkoutId}`);
     } catch { say("mylz", "Your selection could not be saved. Allow session storage and try again."); }
   }
 
@@ -392,7 +390,7 @@ export function ChatClient({ id }: { id: string }) {
     };
     window.addEventListener("keydown",onKey);
     return()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",onKey);document.body.style.overflow=previousOverflow;previous?.focus();};
-  }, [login,details,historyOpen,tab,sideView,stayDetails,checkoutId]);
+  }, [login,details,historyOpen,tab,sideView,stayDetails]);
 
   useEffect(() => {
     if (tab === "results" && result && !searching && window.innerWidth <= 900) {
@@ -525,7 +523,7 @@ export function ChatClient({ id }: { id: string }) {
 
             {(picked.flight || picked.stay) && <div className="conversation-trip" aria-label="Your trip summary">
               <div><strong>Your trip</strong><span>{picked.flight && `${picked.flight.fromCode} → ${picked.flight.toCode} · ${format(picked.flight.priceGBP)}`}</span>{picked.stay && <span>{picked.stay.name} · {picked.stay.nights} nights</span>}</div>
-              <div>{picked.flight && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,flight:undefined}));setCheckoutId(null);}}>Remove flight</button>}{picked.stay && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,stay:undefined}));setCheckoutId(null);}}>Remove stay</button>}{picked.flight && <button type="button" className="btn-outline sm" onClick={openStays}>Explore stays <BedIcon size={15}/></button>}<button type="button" className="btn-dark sm" disabled={Boolean(picked.flight)&&expired} onClick={goToCheckout}>Review trip · {format(tripTotal)}</button></div>
+              <div>{picked.flight && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,flight:undefined}));}}>Remove flight</button>}{picked.stay && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,stay:undefined}));}}>Remove stay</button>}{picked.flight && <button type="button" className="btn-outline sm" onClick={openStays}>Explore stays <BedIcon size={15}/></button>}<button type="button" className="btn-dark sm" disabled={Boolean(picked.flight)&&expired} onClick={goToCheckout}>Review trip · {format(tripTotal)}</button></div>
             </div>}
 
       {stayDetails && activeHotelQuery && <StayDetails key={`${stayDetails.stay.id}-${stayDetails.view}`} stay={stayDetails.stay} query={activeHotelQuery} format={format} initialView={stayDetails.view} onClose={()=>setStayDetails(null)} onBook={confirmStay}/>}
@@ -543,7 +541,7 @@ export function ChatClient({ id }: { id: string }) {
             )}
           </div>
           <form className="chat-form" onSubmit={onSubmit}>
-            
+
             <div>
               <label className="sr-only" htmlFor="chat-input">
                 Message mylz
@@ -577,18 +575,17 @@ export function ChatClient({ id }: { id: string }) {
           </form>
         </section>
 
-        <section className="results-pane" role={tab==="results"&&sideView==="cart"?"dialog":undefined} aria-modal={tab==="results"&&sideView==="cart"?true:undefined} aria-label={sideView==="cart"?(checkoutId?"Checkout":"Your cart"):"Results"} ref={resultsRef} tabIndex={-1}>
-          <div className="side-panel-header"><div className="side-panel-nav" role="group" aria-label="Results panel view"><button type="button" aria-pressed={sideView === "results"} onClick={() => setSideView("results")}>All results</button><button type="button" aria-pressed={sideView === "cart"} onClick={() => setSideView("cart")}>Cart <span>{[picked.flight,picked.stay].filter(Boolean).length}</span></button></div><button type="button" className="side-panel-close" aria-label="Close side panel" onClick={() => setTab("chat")}><CloseIcon size={16}/></button></div>
-          {sideView === "cart" ? (<><div className="sidebar-checkout" hidden={!checkoutId}>{checkoutId && <CheckoutClient key={checkoutId} id={checkoutId} onReturn={()=>setCheckoutId(null)} embedded/>}</div><section hidden={Boolean(checkoutId)} className="selection-cart" aria-label="Selected trip items">
-        <h2 className="side-cart-title">Your cart</h2>
+        <section className="results-pane" role={tab==="results"&&sideView==="cart"?"dialog":undefined} aria-modal={tab==="results"&&sideView==="cart"?true:undefined} aria-label={sideView==="cart"?"Your cart":"Results"} ref={resultsRef} tabIndex={-1}>
+          <div className="side-panel-header">{sideView === "cart" && <div className="cart-heading"><h2>Your cart</h2><p>{`${[picked.flight,picked.stay].filter(Boolean).length} selected item${[picked.flight,picked.stay].filter(Boolean).length === 1 ? "" : "s"}`}</p></div>}<div className="side-panel-nav" role="group" aria-label="Results panel view"><button type="button" aria-pressed={sideView === "results"} onClick={() => setSideView("results")}>All results</button><button type="button" aria-pressed={sideView === "cart"} onClick={() => setSideView("cart")}>Cart <span>{[picked.flight,picked.stay].filter(Boolean).length}</span></button></div><button type="button" className="side-panel-close" aria-label="Close side panel" onClick={() => setTab("chat")}><CloseIcon size={16}/></button></div>
+          {sideView === "cart" ? (<section className="selection-cart" aria-label="Selected trip items">
         <div className="cart-items">
-          {picked.flight && <div className="cart-item"><span className="cart-item-icon"><FlyIcon/></span><div><small>FLIGHT</small><strong>{picked.flight.fromCode} → {picked.flight.toCode}</strong><span>{picked.flight.airline} · {fmtShort(picked.flight.depDate)}</span><span>{picked.flight.depTime}–{picked.flight.arrTime} · {fmtDuration(picked.flight.durationMin)} · {picked.flight.stops ? "1 stop" : "Direct"}</span></div><button type="button" className="cart-remove" aria-label="Remove flight from cart" onClick={() => setPicked(p=>({...p,flight:undefined}))}><CloseIcon size={15}/></button></div>}
-          {picked.stay && <div className="cart-item"><span className="cart-item-icon"><BedIcon size={18}/></span><div><small>STAY</small><strong>{picked.stay.name}</strong><span>{picked.stay.booking ? `${picked.stay.booking.roomName} · ${picked.stay.booking.rateName} · ` : ""}{picked.stay.nights} nights · {hotelQuery ? stayCityName(hotelQuery) : destCity}</span></div><button type="button" className="cart-remove" aria-label="Remove stay from cart" onClick={() => setPicked(p=>({...p,stay:undefined}))}><CloseIcon size={15}/></button></div>}
+          {picked.flight && <div className="cart-item"><span className="cart-item-icon"><FlyIcon/></span><div><small>FLIGHT</small><strong>{picked.flight.fromCode} → {picked.flight.toCode}</strong><span>{picked.flight.airline} · {fmtShort(picked.flight.depDate)}</span><span>{picked.flight.depTime}–{picked.flight.arrTime} · {fmtDuration(picked.flight.durationMin)} · {picked.flight.stops ? "1 stop" : "Direct"}</span><span className="cart-item-price">{format(picked.flight.priceGBP)} <small>· {q && travellersText(q)}</small></span></div><button type="button" className="cart-remove" aria-label="Remove flight from cart" onClick={() => setPicked(p=>({...p,flight:undefined}))}><CloseIcon size={15}/></button></div>}
+          {picked.stay && <div className="cart-item"><span className="cart-item-icon"><BedIcon size={18}/></span><div><small>STAY</small><strong>{picked.stay.name}</strong><span>{picked.stay.booking ? `${picked.stay.booking.roomName} · ${picked.stay.booking.rateName} · ` : ""}{picked.stay.nights} nights · {hotelQuery ? stayCityName(hotelQuery) : destCity}</span>{hotelQuery && <span>{fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)} · {travellersText(hotelQuery)}</span>}<span className="cart-item-price">{format(picked.stay.pricePerNightGBP*picked.stay.nights)} <small>· {picked.stay.nights} nights</small></span></div><button type="button" className="cart-remove" aria-label="Remove stay from cart" onClick={() => setPicked(p=>({...p,stay:undefined}))}><CloseIcon size={15}/></button></div>}
         </div>
-        {(picked.flight || picked.stay) ? <div className="cart-checkout"><div aria-live="polite"><small>Estimated total</small><strong>{format(tripTotal)}</strong></div><button type="button" className="btn-dark" disabled={Boolean(picked.flight) && expired} onClick={goToCheckout}>Go to Checkout <FlyIcon/></button></div> : <div className="cart-empty"><p>Your cart is empty.</p><button type="button" className="btn-outline sm" onClick={() => {if(result)setSideView("results");else setTab("chat");}}>Browse results</button></div>}
+        {(picked.flight || picked.stay) ? <div className="cart-checkout"><h3>Price summary</h3><dl className="cart-breakdown">{picked.flight && <div><dt>Flights</dt><dd>{format(picked.flight.priceGBP)}</dd></div>}{picked.stay && <div><dt>Stay · {picked.stay.nights} nights</dt><dd>{format(picked.stay.pricePerNightGBP*picked.stay.nights)}</dd></div>}</dl><div className="cart-total" aria-live="polite"><small>Estimated total</small><strong>{format(tripTotal)}</strong></div><button type="button" className="btn-dark" disabled={Boolean(picked.flight) && expired} onClick={goToCheckout}>Go to Checkout <FlyIcon/></button><button type="button" className="cart-continue" onClick={()=>setTab("chat")}>Continue browsing</button></div> : <div className="cart-empty"><p>Your cart is empty.</p><button type="button" className="btn-outline sm" onClick={() => {if(result)setSideView("results");else setTab("chat");}}>Browse results</button></div>}
         {picked.stay?.booking && <p className="cart-local-tax">Estimated {format(picked.stay.booking.cityTaxGBP)} city tax paid at the hotel.</p>}
         {picked.flight && expired && <p className="cart-expired">Refresh flight results to continue.</p>}
-      </section></>) : <>
+      </section>) : <>
 
 
           {searching && (
