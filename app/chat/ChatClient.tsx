@@ -11,7 +11,7 @@ import { CheckoutClient } from "@/app/checkout/CheckoutClient";
 import { StayDatesInChat, StayCountInChat } from "@/components/StayDatesInChat";
 import { StayMap } from "@/components/StayMap";
 import { stayQuery, namedStayCity, stayCityName } from "@/lib/stay-context";
-import { collectStayIntake, completedStay, stayQuestion, type StayIntake, type StayStep } from "@/lib/stay-intake";
+import { collectStayIntake, completedStay, stayQuestion, hasStayDetails, type StayIntake, type StayStep } from "@/lib/stay-intake";
 import ui from "./workspace.module.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCurrency } from "@/components/CurrencyProvider";
@@ -19,7 +19,7 @@ import { BagIcon, BedIcon, CalendarIcon, GridIcon, SparkleIcon, CalendarXIcon, C
 import { useSpeech } from "@/components/useSpeech";
 import { DESTINATION_PHOTOS, HERO_POSTER, LOGO } from "@/lib/assets";
 import { cityForPlace } from "@/lib/airports";
-import { fmtDuration, fmtLong, fmtShort, toISO, addDays } from "@/lib/dates";
+import { nightsBetween, fmtDuration, fmtLong, fmtShort, toISO, addDays } from "@/lib/dates";
 import { applyFollowUp, makeStays, type Flight, type Idea, type SearchResult, type Stay, type TripQuery, travellersText } from "@/lib/demo";
 import { createChat, readChatSeed } from "@/lib/startChat";
 
@@ -173,15 +173,15 @@ export function ChatClient({ id }: { id: string }) {
       }
       if (result && hotelQuery && (kind === "stays" || /\b(hotels?|stays?)\b/i.test(text))) {
         const filters = parseStayFilters(text,stayFilters,rate);
-        if (filters !== null && !namedStayCity(text)) {
+        if (filters !== null && !namedStayCity(text) && !hasStayDetails(text)) {
           setStayFilters(filters); setKind("stays");setSideView("results");
           const count=filterStays(stays,hotelQuery,filters).length;
           say("mylz", count ? `${count} stay${count===1?"":"s"} match${count===1?"es":""} your filters in ${stayCityName(hotelQuery)}.` : "No sample stays match those filters. Clear a filter or increase your budget.",true);
           return;
         }
       }
-      if (result && (/\b(hotels?|stays?|accommodation)\b/i.test(text) || (kind === "stays" && (namedStayCity(text) || /\b(change|location|nights?)\b/i.test(text))))) {
-        const previous:StayIntake=hotelQuery?{to:hotelQuery.to,date:hotelQuery.date,end:hotelQuery.returnDate,adults:hotelQuery.adults,children:hotelQuery.children,rooms:hotelQuery.rooms}:{};
+      if (result && (/\b(hotels?|stays?|accommodation)\b/i.test(text) || (kind === "stays" && (namedStayCity(text) || hasStayDetails(text) || /\b(change|location|nights?)\b/i.test(text))))) {
+        const previous:StayIntake=hotelQuery?{to:hotelQuery.to,date:hotelQuery.date,end:hotelQuery.returnDate,nights:nightsBetween(hotelQuery.date,hotelQuery.returnDate!),adults:hotelQuery.adults,children:hotelQuery.children,rooms:hotelQuery.rooms}:{};
         await advanceStay(collectStayIntake(text,toISO(new Date()),previous,result.query));
         return;
       }
@@ -407,13 +407,16 @@ export function ChatClient({ id }: { id: string }) {
   const tripLabel = q?.onward ? "Multi-city" : q?.tripType === "return" ? "Return" : "One way";
   const clock = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const expired = secondsLeft === 0;
-  const suggestions = stayDraft ? [] : kind === "stays" && stays.length
+  const baseSuggestions = stayDraft ? [] : kind === "stays" && stays.length
     ? [`Show hotels under ${format(stays[Math.min(3,stays.length-1)].pricePerNightGBP*stays[0].nights)} total`, "Show me 5-star hotels only", "Show hotels with free cancellation", "Clear hotel filters"]
     : picked.flight || picked.stay
     ? ["Show all", "Direct flights only"]
     : result && flights.length > 0
     ? ["Evening departures", `Show me flights under ${format(Math.ceil((flights[Math.min(5, flights.length - 1)].priceGBP * 1.2) / 5) * 5)}`, "Direct flights only", "Show all"]
     : [];
+  const suggestions = kind === "flights" && flights.length > 0 && !stayDraft
+    ? [...baseSuggestions, `Find stays in ${q?.onward ? cityForPlace(q.onward.to.code)?.city ?? q.onward.to.label : destCity}`]
+    : baseSuggestions;
 
   useEffect(()=>{setShown(4);},[flights]);
   useEffect(()=>{setStaysShown(4);},[hotelQuery,stayFilters]);
