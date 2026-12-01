@@ -1,6 +1,7 @@
 import { FeatureVisual } from "@/components/FeatureVisual";
 import Link from "next/link";
 import { InstagramShowcase } from "@/components/InstagramPosts";
+import { ReviewsCarousel } from "@/components/ReviewsCarousel";
 import { BookingJourney } from "@/components/BookingJourney";
 import { HeroMedia } from "@/components/HeroMedia";
 import { Nav } from "@/components/Nav";
@@ -150,7 +151,7 @@ export default function HomePage() {
             <h2 id="reviews-title">What Our Customers Say</h2>
             <p>Sample traveller stories to inspire your next escape.</p>
           </div>
-          <div className="review-grid">
+          <ReviewsCarousel count={SAMPLE_REVIEWS.length}>
             {SAMPLE_REVIEWS.map(({ name, role, photo, quote }) => (
               <figure className="review" key={name}>
                 <img className="review-portrait" src={`/images/reviews/${photo}.webp`} alt="" width={420} height={640} loading="lazy" />
@@ -159,7 +160,7 @@ export default function HomePage() {
                 <figcaption><span><strong>{name}</strong><small>{role}</small></span></figcaption>
               </figure>
             ))}
-          </div>
+          </ReviewsCarousel>
         </section>
 
         <InstagramShowcase />

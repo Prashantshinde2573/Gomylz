@@ -7348,3 +7348,18 @@ main h2 {
  .booking-journey .journey-visual{margin-top:16px;min-height:0}
  .booking-journey .journey-ui{width:100%;max-width:440px;margin-inline:auto}
 }
+
+/* Mobile reviews advance one card at a time, with native swipe and pause. */
+.reviews-carousel{min-width:0}
+@media(max-width:760px){
+ .travel-home .reviews-carousel .review-grid{display:flex;position:relative;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:2px 0 12px;margin:0}
+ .reviews-carousel .review-grid::-webkit-scrollbar{display:none}
+ .travel-home .reviews-carousel .review{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}
+ .reviews-carousel-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
+ .review-dots{display:flex;align-items:center}
+ .review-dots button,.review-autoplay{display:grid;place-items:center;width:44px;height:44px;border:0;background:transparent;color:var(--teal);cursor:pointer}
+ .review-dots button span{width:6px;height:6px;border-radius:999px;background:var(--line);transition:width .25s,background .25s}
+ .review-dots button[aria-current=true] span{width:22px;background:var(--teal)}
+ .review-autoplay{border:1px solid var(--line);border-radius:50%;background:var(--white)}
+}
+@media(prefers-reduced-motion:reduce){.review-dots button span{transition:none}}
