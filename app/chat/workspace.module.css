@@ -460,3 +460,13 @@
 .workspace :global(.cart-checkout .cart-continue){border:0;background:none;color:var(--teal);font:inherit;font-size:13px;min-height:32px;cursor:pointer}
 .workspace :global(.cart-local-tax),.workspace :global(.cart-expired){margin:0;font-size:13px;line-height:1.6}
 @media(max-width:600px){.workspace :global(.chat-workspace[data-panel=cart] .side-panel-header){padding:18px 20px 16px}.workspace :global(.chat-workspace[data-panel=cart] .selection-cart){padding:18px 20px 24px}.workspace :global(.cart-item){gap:10px}}
+
+/* Immediate send feedback with a brief takeoff and a quiet processing ring. */
+.workspace :global(.chat-form .go){position:relative;overflow:hidden;isolation:isolate}
+.workspace :global(.send-plane){display:grid;place-items:center;position:relative;z-index:1;pointer-events:none}
+.workspace :global(.send-plane[data-launching=true]){animation:send-takeoff .65s cubic-bezier(.22,.7,.2,1) both}
+.workspace :global(.chat-form .go[data-sending=true]),.workspace :global(.chat-form .go[data-sending=true]:disabled){background:var(--navy);color:var(--white);opacity:1}
+.workspace :global(.chat-form .go[data-sending=true]::after){content:"";position:absolute;inset:4px;border:1.5px solid rgba(255,255,255,.18);border-top-color:var(--cyan);border-right-color:var(--cyan);border-radius:50%;animation:send-processing 1.2s linear infinite;pointer-events:none}
+@keyframes send-takeoff{0%{transform:translate(0,0);opacity:1}35%{transform:translate(17px,-9px);opacity:0}36%{transform:translate(-16px,9px);opacity:0}100%{transform:translate(0,0);opacity:1}}
+@keyframes send-processing{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.workspace :global(.send-plane[data-launching=true]),.workspace :global(.chat-form .go[data-sending=true]::after){animation:none}}

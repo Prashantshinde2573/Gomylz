@@ -66,6 +66,14 @@ export function ChatClient({ id }: { id: string }) {
   const [result, setResult] = useState<Found | null>(null);
   const [flights, setFlights] = useState<Flight[]>([]);
   const [searching, setSearching] = useState(false);
+  const [sendSequence, setSendSequence] = useState(0);
+  const [sendFeedback, setSendFeedback] = useState(false);
+  useEffect(() => {
+    if (!sendSequence) return;
+    setSendFeedback(true);
+    const timer = window.setTimeout(() => setSendFeedback(false), 650);
+    return () => window.clearTimeout(timer);
+  }, [sendSequence]);
   const [step, setStep] = useState(0);
   const [queue, setQueue] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -284,6 +292,8 @@ export function ChatClient({ id }: { id: string }) {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
+    setSendFeedback(true);
+    setSendSequence(value => value + 1);
     setDraft("");
     if (searching) setQueue((q) => [...q, text]);
     else void handle(text);
@@ -568,10 +578,11 @@ export function ChatClient({ id }: { id: string }) {
                   <MicIcon />
                 </button>
               )}
-              <button className="go" type="submit" aria-label="Send" disabled={!draft.trim()}>
-                <FlyIcon />
+              <button className="go" type="submit" aria-label="Send" aria-busy={searching || sendFeedback} data-sending={searching || sendFeedback} title={searching ? "Processing your request. You can queue another message." : "Send message"} disabled={!draft.trim()}>
+                <span key={sendSequence} className="send-plane" data-launching={sendFeedback} aria-hidden="true"><FlyIcon /></span>
               </button>
             </div>
+            <span className="sr-only" role="status">{searching ? "Processing your request" : sendFeedback ? "Message sent" : ""}</span>
           </form>
         </section>
 
