@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, ShoppingBag, Plus, MessageSquare } from "lucide-react";
+import { Menu, ShoppingBag, Plus, MessageSquare, UserRound } from "lucide-react";
 
 import { StayCard, StayDetails } from "@/components/StayExperience";
 import { filterStays, parseStayFilters, type StayFilters } from "@/lib/stays";
@@ -436,7 +436,7 @@ export function ChatClient({ id }: { id: string }) {
     <div className={`${ui.workspace} chat-col`} ref={workspaceRef} data-cart={Boolean(picked.flight || picked.stay)}>
       <header className="chat-app-header">
         <div><button type="button" className="chat-icon-button" aria-label="Open chat history" aria-expanded={historyOpen} onClick={()=>{setTab("chat");setHistoryOpen(true);}}><Menu size={21}/></button><Link href="/" aria-label="Mylz home"><img src={LOGO.src} width={85} height={30} alt="mylz"/></Link></div>
-        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Open cart, ${[picked.flight,picked.stay].filter(Boolean).length} items`} aria-expanded={tab==="results"&&sideView==="cart"} onClick={()=>{setHistoryOpen(false);setSideView("cart");setTab("results");}}><ShoppingBag size={20}/><span aria-live="polite">{[picked.flight,picked.stay].filter(Boolean).length}</span></button></div>
+        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Open cart, ${[picked.flight,picked.stay].filter(Boolean).length} items`} aria-expanded={tab==="results"&&sideView==="cart"} onClick={()=>{setHistoryOpen(false);setSideView("cart");setTab("results");}}><ShoppingBag size={20}/><span aria-live="polite">{[picked.flight,picked.stay].filter(Boolean).length}</span></button><button type="button" className="chat-icon-button" aria-label="Profile and sign in" title="Profile" aria-haspopup="dialog" onClick={()=>{setHistoryOpen(false);setTab("chat");setLogin("entry");}}><UserRound size={20}/></button></div>
       </header>
       {historyOpen && <div className="chat-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryOpen(false);}}><aside className="chat-history-drawer" role="dialog" aria-modal="true" aria-label="Chat history"><header><h2>Your conversations</h2><button type="button" className="chat-icon-button" aria-label="Close chat history" onClick={()=>setHistoryOpen(false)}><CloseIcon/></button></header><button type="button" className="btn-dark" onClick={()=>router.push(createChat(""))}><Plus size={16}/>New chat</button><nav aria-label="Previous conversations">{history.length?history.map(chat=><Link key={chat.id} href={`/chat/${chat.id}`} aria-current={chat.id===id?"page":undefined} onClick={()=>setHistoryOpen(false)}><MessageSquare size={16}/><span>{chat.title}</span></Link>):<p>Your conversations in this browser tab will appear here.</p>}</nav></aside></div>}
       {tab==="results" && sideView==="cart" && <button type="button" className="chat-cart-backdrop" aria-label="Close cart" onClick={()=>setTab("chat")}/>}

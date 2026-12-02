@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { createChat } from "@/lib/startChat";
 import { useCurrency } from "./CurrencyProvider";
 import { FlyIcon, BeachIcon, CityIcon, FamilyIcon, HeartIcon, MicIcon, SkiIcon, TagIcon } from "./Icons";
@@ -43,6 +43,11 @@ export function PromptForm({ variant }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [hint, setHint] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const [submitError, setSubmitError] = useState("");
+  const sending = submitting || pending;
+  const submitLock = useRef(false);
   const speech = useSpeech(setValue);
   const [focused, setFocused] = useState(false);
   const [typedHint, setTypedHint] = useState(HERO_HINTS[0].slice(0, 1));
@@ -112,17 +117,28 @@ export function PromptForm({ variant }: Props) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitLock.current) return;
     const prompt = value.trim();
     if (!prompt) {
       inputRef.current?.focus();
       return;
     }
-    router.push(createChat(prompt));
+    submitLock.current = true;
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const destination = createChat(prompt);
+      startTransition(() => router.push(destination));
+    } catch {
+      submitLock.current = false;
+      setSubmitting(false);
+      setSubmitError("Could not open your chat. Please try again.");
+    }
   }
 
   if (variant === "cta") {
     return (
-      <form className="cta-form" onSubmit={submit}>
+      <form className="cta-form" onSubmit={submit} aria-busy={sending}>
         <label className="sr-only" htmlFor={inputId}>
           Ask anything about your trip
         </label>
@@ -132,16 +148,17 @@ export function PromptForm({ variant }: Props) {
             <MicIcon />
           </button>
         )}
-        <button className="go" type="submit" aria-label="Start planning your trip!">
-          <FlyIcon />
+        <button className="go prompt-send" type="submit" aria-label={sending ? "Opening your chat" : "Start planning your trip!"} data-sending={sending} disabled={sending}>
+          <span className="prompt-send-plane" aria-hidden="true"><FlyIcon /></span>
         </button>
+        <span className="sr-only" role="status">{submitError || (sending ? "Message sent. Opening your chat…" : "")}</span>
       </form>
     );
   }
 
   return (
     <>
-      <form className="sc-row ai-row" onSubmit={submit}>
+      <form className="sc-row ai-row" onSubmit={submit} aria-busy={sending}>
         <div className="ai-box">
           {speech.supported ? (
             <button className="sc-ico mic-btn" type="button" aria-label="Record a message" aria-pressed={speech.listening} onClick={speech.toggle}>
@@ -157,9 +174,10 @@ export function PromptForm({ variant }: Props) {
             <input ref={inputRef} id={inputId} type="text" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} placeholder={focused || speech.listening ? "Tell Mylz your trip in one sentence" : typedHint} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
           </span>
         </div>
-        <button className="search-btn" type="submit" aria-label="Search with MylzAI">
-          <FlyIcon />
+        <button className="search-btn prompt-send" type="submit" aria-label={sending ? "Opening your chat" : "Search with MylzAI"} data-sending={sending} disabled={sending}>
+          <span className="prompt-send-plane" aria-hidden="true"><FlyIcon /></span>
         </button>
+        <span className="sr-only" role="status">{submitError || (sending ? "Message sent. Opening your chat…" : "")}</span>
       </form>
 
     </>

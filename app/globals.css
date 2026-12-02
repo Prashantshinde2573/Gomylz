@@ -7363,3 +7363,13 @@ main h2 {
  .review-autoplay{border:1px solid var(--line);border-radius:50%;background:var(--white)}
 }
 @media(prefers-reduced-motion:reduce){.review-dots button span{transition:none}}
+
+/* Acknowledgement stays visible while a homepage prompt opens its chat. */
+.prompt-send{position:relative;overflow:hidden;isolation:isolate}
+.prompt-send-plane{display:grid;place-items:center;position:relative;z-index:1;pointer-events:none}
+.prompt-send[data-sending=true]{cursor:progress;opacity:1}
+.prompt-send[data-sending=true] .prompt-send-plane{animation:prompt-takeoff .6s cubic-bezier(.22,.7,.2,1) both}
+.prompt-send[data-sending=true]::after{content:"";position:absolute;inset:5px;border:1.5px solid currentColor;border-top-color:transparent;border-left-color:transparent;border-radius:inherit;opacity:.5;animation:prompt-processing 1s linear infinite;pointer-events:none}
+@keyframes prompt-takeoff{0%{transform:translate(0,0);opacity:1}35%{transform:translate(18px,-8px);opacity:0}36%{transform:translate(-16px,8px);opacity:0}100%{transform:translate(0,0);opacity:1}}
+@keyframes prompt-processing{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.prompt-send[data-sending=true] .prompt-send-plane,.prompt-send[data-sending=true]::after{animation:none}}
