@@ -7396,10 +7396,20 @@ main h2 {
 .travel-home .hero .search-card[data-mode="ai"] .ai-box{height:50px;padding-inline:10px}
 .travel-home .hero .search-card[data-mode="ai"] .ai-row>.search-btn{width:46px;height:46px}
 
-/* Soft raised surface keeps the hero search distinct from the white fade. */
+@property --hero-search-border-angle {
+  syntax:"<angle>";
+  initial-value:0deg;
+  inherits:false;
+}
+@keyframes hero-search-border-orbit {
+  to{--hero-search-border-angle:360deg}
+}
+
+/* A moving teal highlight frames the softly raised search surface. */
 .travel-home .hero .search-card[data-mode="ai"]{
-  background:linear-gradient(145deg,#fff,#f0f3f5);
-  border:1px solid #e0e6ea;
+  background:linear-gradient(#F7F8F7,#F7F8F7) padding-box,conic-gradient(from var(--hero-search-border-angle),#dce5e5 0deg,#dce5e5 220deg,#91e8e7 270deg,#00bcc4 310deg,#dce5e5 360deg) border-box;
+  border:2px solid transparent;
+  animation:hero-search-border-orbit 4s linear infinite;
   box-shadow:10px 10px 26px rgba(42,60,76,.16),-8px -8px 22px rgba(255,255,255,.9),inset 1px 1px 0 #fff;
   transition:box-shadow .2s ease,border-color .2s ease;
 }
@@ -7407,9 +7417,8 @@ main h2 {
   background:transparent;
 }
 .travel-home .hero .search-card[data-mode="ai"]:focus-within{
-  border-color:var(--cyan);
   box-shadow:8px 8px 22px rgba(42,60,76,.15),-6px -6px 18px rgba(255,255,255,.9),0 0 0 3px rgba(0,188,196,.14);
 }
 @media(prefers-reduced-motion:reduce){
-  .travel-home .hero .search-card[data-mode="ai"]{transition:none}
+  .travel-home .hero .search-card[data-mode="ai"]{transition:none;animation:none}
 }
