@@ -7373,3 +7373,43 @@ main h2 {
 @keyframes prompt-takeoff{0%{transform:translate(0,0);opacity:1}35%{transform:translate(18px,-8px);opacity:0}36%{transform:translate(-16px,8px);opacity:0}100%{transform:translate(0,0);opacity:1}}
 @keyframes prompt-processing{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.prompt-send[data-sending=true] .prompt-send-plane,.prompt-send[data-sending=true]::after{animation:none}}
+
+/* Cinematic homepage hero; the existing navigation and search behaviors stay intact. */
+.travel-home .hero{min-height:100svh;background:#fff;padding:calc(var(--nav-h) + 24px) 0 clamp(28px,5svh,48px)}
+.travel-home .hero-bg{background:#fff}
+.travel-home .hero-photo,.travel-home .hero-video{width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 45%}
+.travel-home .hero-overlay{background:linear-gradient(to bottom,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 40%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.58) 65%,rgba(255,255,255,.94) 84%,#fff 100%)}
+.travel-home .hero-inner{position:relative;flex:1;min-width:0;width:100%;align-items:center;justify-content:flex-end;gap:22px;padding-top:32svh}
+.travel-home .hero-grid{padding-inline:20px}
+.travel-home .hero-head h1{font-size:clamp(72px,6.55vw,100px);color:#000;line-height:1.03;margin-top:0;letter-spacing:-.062em;text-shadow:none}
+.travel-home .hero-head h1 em{color:#000}
+.travel-home .hero-sub{max-width:none;white-space:nowrap;font-size:18px;line-height:1.5;margin-top:18px;color:#000;text-shadow:none}
+.travel-home .hero .search-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:800px}
+.travel-home .hero .search-card{order:1;width:100%;margin:0}
+.travel-home .hero .booking-switch{order:0;margin:0}
+.travel-home .hero-trust-row{background:#fff}
+@media(max-width:1000px){.travel-home .hero-head h1{font-size:clamp(56px,8.5vw,82px)}.travel-home .hero-inner{padding-top:34svh}.travel-home .hero-sub{font-size:17px}}
+@media(max-width:600px){.travel-home .hero{padding-bottom:28px}.travel-home .hero-inner{padding-top:36svh;gap:20px}.travel-home .hero-head h1{font-size:clamp(42px,12vw,64px)}.travel-home .hero-sub{font-size:clamp(11px,3.45vw,17px);margin-top:14px}.travel-home .hero .search-wrap{width:calc(100% - 32px);gap:12px}.travel-home .hero-photo,.travel-home .hero-video{object-position:50% center}.travel-home .hero-overlay{background:linear-gradient(to bottom,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 45%,rgba(255,255,255,.35) 60%,rgba(255,255,255,.9) 80%,#fff 100%)}}
+
+/* Give the hero prompt a little more room without changing manual search forms. */
+.travel-home .hero .search-card[data-mode="ai"]{max-width:680px;padding:9px}
+.travel-home .hero .search-card[data-mode="ai"] .ai-box{height:50px;padding-inline:10px}
+.travel-home .hero .search-card[data-mode="ai"] .ai-row>.search-btn{width:46px;height:46px}
+
+/* Soft raised surface keeps the hero search distinct from the white fade. */
+.travel-home .hero .search-card[data-mode="ai"]{
+  background:linear-gradient(145deg,#fff,#f0f3f5);
+  border:1px solid #e0e6ea;
+  box-shadow:10px 10px 26px rgba(42,60,76,.16),-8px -8px 22px rgba(255,255,255,.9),inset 1px 1px 0 #fff;
+  transition:box-shadow .2s ease,border-color .2s ease;
+}
+.travel-home .hero .search-card[data-mode="ai"] .ai-box{
+  background:transparent;
+}
+.travel-home .hero .search-card[data-mode="ai"]:focus-within{
+  border-color:var(--cyan);
+  box-shadow:8px 8px 22px rgba(42,60,76,.15),-6px -6px 18px rgba(255,255,255,.9),0 0 0 3px rgba(0,188,196,.14);
+}
+@media(prefers-reduced-motion:reduce){
+  .travel-home .hero .search-card[data-mode="ai"]{transition:none}
+}

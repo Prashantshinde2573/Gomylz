@@ -28,6 +28,7 @@ export function HeroMedia() {
         <video
           ref={ref}
           className={playing ? "hero-video is-playing" : "hero-video"}
+          autoPlay
           muted
           loop
           playsInline
