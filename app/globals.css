@@ -7591,3 +7591,10 @@ main h2 {
  .booking-journey .journey-tab-label,
  .booking-journey .journey-panel[data-step="2"] .journey-tab-label{font-size:clamp(10px,2.8vw,14px);white-space:nowrap;writing-mode:horizontal-tb;transform:none}
 }
+
+/* Mobile discovery rails share card sizing, gaps, and the page-edge gutter. */
+@media(max-width:767px){
+ .travel-home{--mobile-carousel-card-width:clamp(216px,67vw,300px);--mobile-carousel-gap:clamp(12px,1.6vw,24px)}
+ .travel-home .dest-grid,.travel-home .feature-section .feature-bento{grid-auto-columns:var(--mobile-carousel-card-width);gap:var(--mobile-carousel-gap);scroll-padding-inline-start:var(--gutter)}
+ .travel-home .feature-section .feature-bento{width:calc(100% + var(--gutter) * 2);max-width:none;margin-inline:calc(var(--gutter) * -1);padding:4px calc(var(--gutter) + 48px) 8px var(--gutter)}
+}
