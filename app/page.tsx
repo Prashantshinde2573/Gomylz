@@ -1,7 +1,7 @@
 import { FeatureVisual } from "@/components/FeatureVisual";
 import Link from "next/link";
 import { InstagramShowcase } from "@/components/InstagramPosts";
-import { ReviewsCarousel } from "@/components/ReviewsCarousel";
+import { ReviewWall } from "@/components/ReviewWall";
 import { BookingJourney } from "@/components/BookingJourney";
 import { HeroMedia } from "@/components/HeroMedia";
 import { Nav } from "@/components/Nav";
@@ -40,11 +40,6 @@ const BOOKING = [
   { tag: "Stays", title: "Find a stay that fits", copy: "Compare room rates, check-in times, and what’s included in your stay.", cta: "Explore stays", href: "#stays", image: "/images/booking/stays.webp" },
 ];
 
-const SAMPLE_REVIEWS = [
-  { name: "Emily Carter", role: "Product designer · Seattle, US", rating: "4.8", photo: "emily-carter", quote: "I put our dates and budget in one message and had a shortlist for Lisbon in minutes. It was easy to compare the options before deciding." },
-  { name: "Daniel Brooks", role: "Operations manager", rating: "4.9", photo: "daniel-brooks", quote: "I needed a later departure and a hotel near the station. I could ask for both in the same conversation and narrow down the trip from there." },
-  { name: "Sofia Martin", role: "Marketing consultant", rating: "4.7", photo: "sofia-martin", quote: "I had a few days free and no destination in mind. I compared a couple of city breaks and found one that worked with my dates." },
-];
 
 export default function HomePage() {
   return (
@@ -148,19 +143,11 @@ export default function HomePage() {
 
         <section className="reviews" aria-labelledby="reviews-title">
           <div className="section-intro centered">
+            <span className="eyebrow">Testimonials</span>
             <h2 id="reviews-title">What Our Customers Say</h2>
             <p>Sample traveller stories to inspire your next escape.</p>
           </div>
-          <ReviewsCarousel count={SAMPLE_REVIEWS.length}>
-            {SAMPLE_REVIEWS.map(({ name, role, photo, quote }) => (
-              <figure className="review" key={name}>
-                <img className="review-portrait" src={`/images/reviews/${photo}.webp`} alt="" width={420} height={640} loading="lazy" />
-                <div className="review-quote" aria-hidden="true">“</div>
-                <blockquote>{quote}</blockquote>
-                <figcaption><span><strong>{name}</strong><small>{role}</small></span></figcaption>
-              </figure>
-            ))}
-          </ReviewsCarousel>
+          <ReviewWall />
         </section>
 
         <InstagramShowcase />

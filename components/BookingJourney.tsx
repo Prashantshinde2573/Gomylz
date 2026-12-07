@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCurrency } from "./CurrencyProvider";
-import { BedIcon, CheckIcon, FlyIcon, MicIcon, SparkleIcon } from "./Icons";
+import { BedIcon, FlyIcon } from "./Icons";
 
 const PROMPT = "A long weekend in Lisbon for two, flying from London. Flights and a hotel, please.";
 const STEPS = [
-  { title: "Describe your trip & compare your options", image: "/images/journey/scenes/step-1.webp" },
-  { title: "Pick the option that fits & book with MylzAI", image: "/images/airlines/journey/book.webp" },
+  { title: "Describe your trip & compare your options", image: "/images/journey/compare-still-life.png" },
+  { title: "Pick the option that fits & book with MylzAI", image: "/images/journey/sunset-ocean-panorama.png" },
 ];
 
 export function BookingJourney() {
@@ -73,28 +73,19 @@ export function BookingJourney() {
                 choose(next);
                 document.getElementById(`${id}-tab-${next}`)?.focus();
               }}>
-              <span className="journey-number">00{index + 1}</span><span className="journey-tab-label">{title}</span>
+              <span className="journey-number">{index + 1}</span><span className="journey-tab-label">{index === 0 ? "Describe your trip & compare options" : "Pick your option & book with MylzAI"}</span>
             </button>
             <div className="journey-content" role="region" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`} aria-hidden={index !== active} inert={index !== active}>
               <h3><span>{index === 0 ? "Describe your trip &" : "Pick the option that fits &"}</span><span>{index === 0 ? "compare your options" : "book with MylzAI"}</span></h3>
-              <div className="journey-visual">
-                <div className="journey-ui">
-                  <div className="journey-ui-head"><SparkleIcon size={17} /><strong>mylzAI</strong><small>{index === 0 ? "Your trip options" : "Ready to book"}</small></div>
-                  {index === 0 ? <>
-                    <p className="journey-message journey-message-user">{PROMPT}</p>
-                    <div className="journey-result"><FlyIcon /><span><strong>London → Lisbon</strong><small>18:15 · Direct · Return flight</small></span><b>{format(204)}</b></div>
-                    <div className="journey-result"><FlyIcon /><span><strong>London → Lisbon</strong><small>07:30 · Direct · Return flight</small></span><b>{format(178)}</b></div>
-                    <div className="journey-result"><BedIcon size={16}/><span><strong>Guesthouse in Alfama</strong><small>Lisbon · 3 nights</small></span><b>{format(260)}</b></div>
-                    <div className="journey-input"><MicIcon size={16}/><span>Tell Mylz your next idea</span><FlyIcon/></div>
-                  </> : <>
-                    <p className="journey-message">Pick the flights and stay that fit your trip, then review and book through MylzAI.</p>
-                    <div className="journey-result"><FlyIcon/><span><strong>London → Lisbon</strong><small>18:15 · Direct · Return · 2 travellers</small></span><b>{format(204)}</b><CheckIcon/></div>
-                    <div className="journey-result"><BedIcon size={16}/><span><strong>Guesthouse in Alfama</strong><small>Lisbon · 3 nights</small></span><b>{format(260)}</b><CheckIcon/></div>
-                    <Link className="journey-start" href={`/chat?q=${encodeURIComponent(PROMPT)}`}>Book with MylzAI <FlyIcon/></Link>
-                  </>}
-                  <small className="journey-sample">Illustrative trip · Sample options and prices</small>
-                </div>
-              </div>
+              {index === 0 ? <div className="journey-trip-summary">
+                <p>{PROMPT}</p>
+                <div><FlyIcon/><span>London → Lisbon · 18:15 · Direct · Return</span><b>{format(204)}</b></div>
+                <div><FlyIcon/><span>London → Lisbon · 07:30 · Direct · Return</span><b>{format(178)}</b></div>
+                <div><BedIcon size={16}/><span>Guesthouse in Alfama · 3 nights</span><b>{format(260)}</b></div>
+                <small>Tell Mylz your next idea</small>
+                <small>Illustrative trip · Sample options and prices</small>
+              </div> : null}
+              {index === 1 && <Link className="journey-card-cta" href={`/chat?q=${encodeURIComponent(PROMPT)}`}>Book with MylzAI <FlyIcon/></Link>}
             </div>
           </div>
         ))}
