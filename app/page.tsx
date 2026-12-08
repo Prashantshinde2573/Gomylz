@@ -47,8 +47,22 @@ export default function HomePage() {
       <Nav />
       <main className="travel-home">
         <SectionMotion />
-        <HeroExperience>
-          <section className="hero">
+        <HeroExperience stats={
+          <ul className="journey-stats-grid" aria-label="Mylz travel coverage">
+            <li className="journey-stat-group">
+              <span className="stat-icon" aria-hidden="true"><PlaneIcon size={28}/></span>
+              <div className="stat-copy"><strong aria-label="380+"><span aria-hidden="true" data-count-target="380" data-count-suffix="+" data-count-final="380+">380+</span></strong><span>Major airlines</span></div>
+            </li>
+            <li className="journey-stat-group">
+              <span className="stat-icon" aria-hidden="true"><BedIcon size={28}/></span>
+              <div className="stat-copy"><strong aria-label="1M+"><span aria-hidden="true" data-count-target="1000000" data-count-scale="1000000" data-count-decimals="2" data-count-suffix="M+" data-count-final="1M+">1M+</span></strong><span>Stays</span></div>
+            </li>
+            <li className="journey-stat-group">
+              <span className="stat-icon" aria-hidden="true"><TicketIcon size={28}/></span>
+              <div className="stat-copy"><strong>IATA</strong><span>TIDS 96192412</span></div>
+            </li>
+          </ul>
+        }>
             <div className="hero-inner">
               <div className="hero-grid">
                 <div className="hero-head">
@@ -58,15 +72,9 @@ export default function HomePage() {
               </div>
               <SearchPanel />
             </div>
-          </section>
         </HeroExperience>
 
         <div className="hero-trust-row">
-          <ul className="coverage" aria-label="Mylz travel coverage">
-            <li><span className="coverage-icon"><PlaneIcon size={25} /></span><div><strong>380+</strong><span>Major airlines</span></div></li>
-            <li><span className="coverage-icon"><BedIcon size={25} /></span><div><strong>1M+</strong><span>Stays</span></div></li>
-            <li><span className="coverage-icon"><TicketIcon size={25} /></span><div><strong>IATA</strong><span>TIDS 96192412</span></div></li>
-          </ul>
           <div className="partner-band">
             <span>Accredited &amp; backed by</span>
             <ul aria-label="Accreditation and backers">
