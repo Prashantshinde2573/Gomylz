@@ -7396,28 +7396,18 @@ main h2 {
 .travel-home .hero .search-card[data-mode="ai"] .ai-box{height:50px;padding-inline:10px}
 .travel-home .hero .search-card[data-mode="ai"] .ai-row>.search-btn{width:46px;height:46px}
 
-@property --hero-search-border-angle {
-  syntax:"<angle>";
-  initial-value:0deg;
-  inherits:false;
-}
-@keyframes hero-search-border-orbit {
-  to{--hero-search-border-angle:360deg}
-}
-
-/* A moving teal highlight frames the softly raised search surface. */
+/* Solid search surface without a gradient background. */
 .travel-home .hero .search-card[data-mode="ai"]{
-  background:linear-gradient(#F7F8F7,#F7F8F7) padding-box,conic-gradient(from var(--hero-search-border-angle),#dce5e5 0deg,#dce5e5 220deg,#91e8e7 270deg,#00bcc4 310deg,#dce5e5 360deg) border-box;
-  border:2px solid transparent;
-  animation:hero-search-border-orbit 4s linear infinite;
-  box-shadow:10px 10px 26px rgba(42,60,76,.16),-8px -8px 22px rgba(255,255,255,.9),inset 1px 1px 0 #fff;
+  background:#F7F8F7;
+  border:2px solid #dce5e5;
+  box-shadow:0 8px 24px rgba(3,12,24,.14);
   transition:box-shadow .2s ease,border-color .2s ease;
 }
 .travel-home .hero .search-card[data-mode="ai"] .ai-box{
   background:transparent;
 }
 .travel-home .hero .search-card[data-mode="ai"]:focus-within{
-  box-shadow:8px 8px 22px rgba(42,60,76,.15),-6px -6px 18px rgba(255,255,255,.9),0 0 0 3px rgba(0,188,196,.14);
+  box-shadow:0 8px 24px rgba(3,12,24,.14),0 0 0 3px rgba(0,188,196,.14);
 }
 @media(prefers-reduced-motion:reduce){
   .travel-home .hero .search-card[data-mode="ai"]{transition:none;animation:none}
@@ -7598,3 +7588,72 @@ main h2 {
  .travel-home .dest-grid,.travel-home .feature-section .feature-bento{grid-auto-columns:var(--mobile-carousel-card-width);gap:var(--mobile-carousel-gap);scroll-padding-inline-start:var(--gutter)}
  .travel-home .feature-section .feature-bento{width:calc(100% + var(--gutter) * 2);max-width:none;margin-inline:calc(var(--gutter) * -1);padding:4px calc(var(--gutter) + 48px) 8px var(--gutter)}
 }
+
+/* One persistent hero video shrinks into a pinned, art-directed travel collage. */
+.hero-experience{position:relative;height:270svh;background:var(--navy-deep);--gallery-enter:0;--hero-veil:1}
+.hero-experience-stage{position:sticky;top:0;width:100%;height:100svh;isolation:isolate;overflow:clip;background:var(--navy-deep)}
+.hero-shared-media{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;overflow:hidden;isolation:isolate;contain:layout paint;will-change:transform,width,height;pointer-events:none}
+.hero-experience .hero-bg{z-index:0;background:var(--navy-deep)}
+.hero-experience .hero-overlay{opacity:var(--hero-veil)}
+.hero-experience-copy{position:absolute;inset:0;z-index:2;will-change:opacity,transform}
+.hero-experience-copy[inert]{pointer-events:none}
+.travel-home .hero-experience .hero{background:transparent;min-height:100%;height:100%;max-height:100%;overflow-y:auto;overflow-x:clip;scrollbar-width:thin}
+.hero-destination-gallery{position:absolute;inset:0;z-index:0;background:var(--navy-deep);padding:calc(var(--nav-h) + 24px) clamp(16px,3vw,48px) 28px}
+.hero-gallery-canvas{position:relative;width:100%;height:100%;max-width:1440px;margin-inline:auto}
+.hero-gallery-image{position:absolute;margin:0;overflow:hidden;border-radius:3px;opacity:var(--gallery-enter);will-change:transform,opacity;background:var(--navy)}
+.hero-gallery-image img{display:block;width:100%;height:100%;object-fit:cover}
+.gallery-upper{left:34%;top:0;width:44%;height:29%}
+.gallery-left{left:4%;top:18%;width:25%;height:47%}
+.gallery-right{left:70%;top:35%;width:28%;height:30%}
+.gallery-lower-left{left:1%;top:69%;width:39%;height:28%}
+.gallery-lower-center{left:43%;top:69%;width:25%;height:29%}
+.gallery-lower-right{left:71%;top:69%;width:21%;height:19%}
+.hero-gallery-video-slot{position:absolute;left:32%;top:33%;width:36%;height:32%}
+@media(max-width:1000px) and (min-width:601px){
+ .hero-destination-gallery{padding-inline:20px}
+ .gallery-left{left:0;width:28%}
+ .gallery-upper{left:31%;width:51%}
+ .hero-gallery-video-slot{left:31%;width:38%}
+ .gallery-right{left:72%;width:28%}
+}
+@media(max-width:600px){
+ .hero-experience{height:245svh}
+ .hero-destination-gallery{padding:calc(var(--nav-h) + 20px) 16px 24px}
+ .gallery-upper{left:28%;top:0;width:72%;height:24%}
+ .gallery-left{left:0;top:8%;width:24%;height:23%}
+ .hero-gallery-video-slot{left:8%;top:35%;width:84%;height:24%}
+ .gallery-right{left:77%;top:63%;width:23%;height:22%}
+ .gallery-lower-left{left:0;top:63%;width:73%;height:21%}
+ .gallery-lower-center{left:0;top:88%;width:42%;height:12%}
+ .gallery-lower-right{left:46%;top:89%;width:54%;height:11%}
+ .travel-home .hero-experience .hero:has(.search-card:not([data-mode="ai"])) .hero-inner{padding-top:10svh}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero-experience{height:auto}
+ .hero-experience-stage{position:relative;height:auto;overflow:clip;display:flex;flex-direction:column}
+ .hero-experience-copy{position:relative;order:0;min-height:100svh;will-change:auto}
+ .hero-shared-media{width:100%!important;height:100svh!important;transform:none!important;will-change:auto}
+ .hero-destination-gallery{position:relative;order:1;height:100svh;min-height:560px}
+ .hero-gallery-image{opacity:1;will-change:auto}
+ .hero-experience .hero-overlay{opacity:1}
+ .hero-gallery-video-slot{background:var(--navy)}
+}
+.hero-gallery-still{display:none}
+@media(prefers-reduced-motion:reduce){.hero-gallery-still{display:block;width:100%;height:100%;object-fit:cover}}
+
+/* Direction-aware header; no layout space is added when it leaves the viewport. */
+.nav{transition:transform .3s cubic-bezier(.22,.7,.2,1),background-color .25s ease,color .25s ease;will-change:transform}
+.nav.is-scroll-hidden:not(:focus-within){transform:translateY(calc(-100% - 2px));pointer-events:none}
+.nav.is-over-hero:has(+ .travel-home),.nav.is-over-hero:has(+ .travel-home) :is(.nav-links a,.nav-link){color:var(--white)}
+.nav.is-over-hero:has(+ .travel-home) .logo img{filter:brightness(0) invert(1)}
+.nav.is-over-hero:has(+ .travel-home) :is(.currency,.mobile-menu-trigger){color:var(--navy)}
+
+/* Cinematic lighting fades away as the same media settles into the collage. */
+.hero-experience{--cinema-gallery-bg:radial-gradient(ellipse at 65% 25%,#152434 0%,#0e1824 45%,#111315 100%);background:#111315}
+.hero-experience-stage,.hero-destination-gallery{background:var(--cinema-gallery-bg)}
+.travel-home .hero-experience .hero-overlay{background:linear-gradient(to bottom,rgba(3,12,24,.17),rgba(3,12,24,.03) 28%,rgba(3,12,24,.22) 50%,rgba(3,12,24,.72) 100%)}
+.travel-home .hero-experience .hero-head h1,.travel-home .hero-experience .hero-head h1 em,.travel-home .hero-experience .hero-sub{color:var(--white);text-shadow:0 2px 18px rgba(3,12,24,.2)}
+
+@media(prefers-reduced-motion:reduce){.nav{transition:none}}
+.hero-experience{overflow-anchor:none}
+.nav.is-over-hero:has(+ .travel-home) .nav-link.signin{color:var(--navy)}

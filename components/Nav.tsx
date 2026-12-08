@@ -22,13 +22,30 @@ export function Nav({ solid = false }: { solid?: boolean } = {}) {
   const authDialog = useRef<HTMLDialogElement>(null);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const header = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 24);
+    let last = window.scrollY, travelled = 0, direction = 0, frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = Math.max(0, window.scrollY), delta = y - last;
+      setScrolled(y > 24);
+      const interacting = !!header.current?.querySelector("dialog[open], details[open]") || header.current?.contains(document.activeElement);
+      if (y < 32 || interacting || inChat) { setHidden(false); travelled = 0; }
+      else if (Math.abs(delta) > 1) {
+        const next = delta > 0 ? 1 : -1;
+        travelled = next === direction ? travelled + Math.abs(delta) : Math.abs(delta);
+        direction = next;
+        if (travelled > (next === 1 ? 36 : 12)) setHidden(next === 1);
+      }
+      last = y;
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
+    window.addEventListener("scroll", schedule, { passive: true });
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", schedule); };
+  }, [inChat, pathname]);
 
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 640px)");
@@ -40,7 +57,7 @@ export function Nav({ solid = false }: { solid?: boolean } = {}) {
   }, []);
 
   return (
-    <header className={`nav${inChat ? " nav-chat" : ""}${solid || inChat || scrolled ? " is-solid" : " is-over-hero"}`}>
+    <header ref={header} onFocusCapture={() => setHidden(false)} className={`nav${hidden ? " is-scroll-hidden" : ""}${inChat ? " nav-chat" : ""}${solid || inChat || scrolled ? " is-solid" : " is-over-hero"}`}>
       <details className="nav-menu">
         <summary aria-label="Navigation menu"><MenuIcon size={19} /></summary>
         <nav aria-label="Main menu">

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InstagramShowcase } from "@/components/InstagramPosts";
 import { ReviewWall } from "@/components/ReviewWall";
 import { BookingJourney } from "@/components/BookingJourney";
-import { HeroMedia } from "@/components/HeroMedia";
+import { HeroExperience } from "@/components/HeroExperience";
 import { Nav } from "@/components/Nav";
 import {
   FlyIcon, BedIcon, PlaneIcon, PlusIcon, TicketIcon,
@@ -47,18 +47,19 @@ export default function HomePage() {
       <Nav />
       <main className="travel-home">
         <SectionMotion />
-        <section className="hero">
-          <HeroMedia />
-          <div className="hero-inner">
-            <div className="hero-grid">
-              <div className="hero-head">
-                <h1>Plan. Book. <em>Go.</em></h1>
-                <p className="hero-sub">Find flights and stays in one conversation.</p>
+        <HeroExperience>
+          <section className="hero">
+            <div className="hero-inner">
+              <div className="hero-grid">
+                <div className="hero-head">
+                  <h1>Plan. Book. <em>Go.</em></h1>
+                  <p className="hero-sub">Find flights and stays in one conversation.</p>
+                </div>
               </div>
+              <SearchPanel />
             </div>
-            <SearchPanel />
-          </div>
-        </section>
+          </section>
+        </HeroExperience>
 
         <div className="hero-trust-row">
           <ul className="coverage" aria-label="Mylz travel coverage">

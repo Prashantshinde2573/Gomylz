@@ -12,12 +12,14 @@ export function HeroMedia() {
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    // People who ask for less motion get the still frame.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      video.pause();
-      return;
-    }
-    video.play().catch(() => undefined);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      if (motion.matches) video.pause();
+      else void video.play().catch(() => undefined);
+    };
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
   }, []);
 
   return (
