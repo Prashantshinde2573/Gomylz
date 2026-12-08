@@ -1,95 +1,109 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
-import { useCurrency } from "./CurrencyProvider";
-import { BedIcon, FlyIcon } from "./Icons";
+import { useEffect, useRef, useState } from "react";
+import { FlyIcon } from "./Icons";
+import styles from "./BookingJourney.module.css";
 
 const PROMPT = "A long weekend in Lisbon for two, flying from London. Flights and a hotel, please.";
-const STEPS = [
-  { title: "Describe your trip & compare your options", image: "/images/journey/compare-still-life.png" },
-  { title: "Pick the option that fits & book with MylzAI", image: "/images/journey/sunset-ocean-panorama.png" },
-];
-
+const COMPARE_IMAGE = "/images/journey/plan-lisbon-editorial.jpg";
+const BOOK_IMAGE = "/images/journey/coastal-arrival-editorial.jpg";
 export function BookingJourney() {
-  const { format } = useCurrency();
-  const id = useId();
   const root = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [visible, setVisible] = useState(false);
-  const [reduced, setReduced] = useState(true);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const [pinned, setPinned] = useState(false);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(media.matches);
-    update();
-    media.addEventListener("change", update);
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: .3 });
-    if (root.current) observer.observe(root.current);
-    const resize = new ResizeObserver(([entry]) => {
-      root.current?.style.setProperty("--journey-width", `${entry.contentRect.width}px`);
-    });
-    if (root.current) resize.observe(root.current);
-    return () => { resize.disconnect(); observer.disconnect(); media.removeEventListener("change", update); };
+    const section = root.current!, viewport = stage.current!;
+    const desktop = matchMedia("(min-width: 1024px)");
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const stories = Array.from(viewport.querySelectorAll<HTMLElement>("[data-booking-step]"));
+    let frame = 0, start = 0, distance = 1, progress = 0, target = 0;
+    let selected = -1;
+    const clamp = (n: number) => Math.max(0, Math.min(1, n));
+    const ease = (n: number) => { const p = clamp(n); return p * p * (3 - 2 * p); };
+    const isPinned = () => desktop.matches && !motion.matches;
+    function draw() {
+      frame = 0;
+      if (isPinned()) {
+        progress += (target - progress) * .18;
+        if (Math.abs(target - progress) < .0002) progress = target;
+        const wipe = ease((progress - .32) / .34);
+        section.style.setProperty("--booking-wipe", `${(1 - wipe) * 100}%`);
+        section.style.setProperty("--booking-backdrop", String(ease((progress - .3) / .35)));
+        section.style.setProperty("--booking-rule", String(.45 + progress * .55));
+        stories.forEach((story, index) => {
+          story.querySelectorAll<HTMLElement>("[data-reveal]").forEach((line, lineIndex) => {
+            const amount = index === 0 ? 1 - ease((progress - .24 - lineIndex * .012) / .15) : ease((progress - .48 - lineIndex * .018) / .18);
+            line.style.opacity = String(amount);
+            line.style.transform = `translate3d(0,${(1 - amount) * (index === 0 ? -110 : 110)}%,0)`;
+          });
+        });
+        const next = progress > .47 ? 1 : 0;
+        if (next !== selected) { selected = next; setActive(next); }
+        if (progress !== target) frame = requestAnimationFrame(draw);
+      }
+    }
+    function scroll() {
+      target = clamp((window.scrollY - start) / distance);
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+    function measure() {
+      const pin = isPinned();
+      section.dataset.pinned = String(pin);
+      setPinned(pin);
+      start = section.getBoundingClientRect().top + window.scrollY;
+      distance = Math.max(1, section.offsetHeight - viewport.offsetHeight);
+      target = clamp((window.scrollY - start) / distance); progress = target;
+      if (!pin) {
+        section.style.removeProperty("--booking-wipe");
+        section.style.removeProperty("--booking-backdrop");
+        stories.forEach(story => story.querySelectorAll<HTMLElement>("[data-reveal]").forEach(line => { line.style.removeProperty("opacity"); line.style.removeProperty("transform"); }));
+      }
+      scroll();
+    }
+    const resize = new ResizeObserver(measure); resize.observe(viewport);
+    const reveal = new IntersectionObserver(entries => {
+      entries.forEach(entry => { if (entry.isIntersecting) { (entry.target as HTMLElement).dataset.entered = "true"; reveal.unobserve(entry.target); } });
+    }, { threshold: .12 });
+    stories.forEach(story => reveal.observe(story));
+    measure();
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", measure);
+    desktop.addEventListener("change", measure); motion.addEventListener("change", measure);
+    return () => {
+      cancelAnimationFrame(frame); resize.disconnect(); reveal.disconnect();
+      window.removeEventListener("scroll", scroll); window.removeEventListener("resize", measure);
+      desktop.removeEventListener("change", measure); motion.removeEventListener("change", measure);
+    };
   }, []);
 
-  useEffect(() => {
-    if (!visible || reduced || focused || hovered) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setActive((current) => (current + 1) % STEPS.length);
-    }, 6500);
-    return () => window.clearInterval(timer);
-  }, [active, visible, reduced, focused, hovered]);
-
-  function choose(index: number) {
-    setActive(index);
-  }
-
-  return (
-    <section ref={root} className="booking-journey" id="demo" aria-labelledby="walkthrough-title">
-      <header className="journey-heading">
-        <div><span className="eyebrow">Book with mylzAI</span><h2 id="walkthrough-title">From an idea to options you can compare.</h2></div>
-        <p>Describe your trip, compare your options, find your fit, and book with MylzAI.</p>
+  return <section ref={root} className={styles.section} id="demo" aria-labelledby="walkthrough-title">
+    <div className={styles.stage} ref={stage}>
+      <div className={styles.backdrop} aria-hidden="true"><img src={COMPARE_IMAGE} alt="" loading="lazy"/><img src={BOOK_IMAGE} alt="" loading="lazy"/></div>
+      <header className={styles.header}>
+        <h2 id="walkthrough-title">From an idea to options you can compare.</h2>
       </header>
-      <div className="journey-panels"
-        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-        onFocusCapture={() => setFocused(true)}
-        onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
-        {STEPS.map(({ title, image }, index) => (
-          <div className="journey-panel" data-active={index === active} data-step={index + 1} key={title}>
-            <img className="journey-background" src={image} alt="" loading="lazy" />
-            <button type="button" className="journey-tab" id={`${id}-tab-${index}`} aria-expanded={index === active} aria-controls={`${id}-panel-${index}`}
-              onClick={() => choose(index)}
-              onKeyDown={(event) => {
-                let next = index;
-                if (event.key === "ArrowRight") next = (index + 1) % STEPS.length;
-                else if (event.key === "ArrowLeft") next = (index + STEPS.length - 1) % STEPS.length;
-                else if (event.key === "Home") next = 0;
-                else if (event.key === "End") next = STEPS.length - 1;
-                else return;
-                event.preventDefault();
-                choose(next);
-                document.getElementById(`${id}-tab-${next}`)?.focus();
-              }}>
-              <span className="journey-number">{index + 1}</span><span className="journey-tab-label">{index === 0 ? "Describe your trip & compare options" : "Pick your option & book with MylzAI"}</span>
-            </button>
-            <div className="journey-content" role="region" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`} aria-hidden={index !== active} inert={index !== active}>
-              <h3><span>{index === 0 ? "Describe your trip &" : "Pick the option that fits &"}</span><span>{index === 0 ? "compare your options" : "book with MylzAI"}</span></h3>
-              {index === 0 ? <div className="journey-trip-summary">
-                <p>{PROMPT}</p>
-                <div><FlyIcon/><span>London → Lisbon · 18:15 · Direct · Return</span><b>{format(204)}</b></div>
-                <div><FlyIcon/><span>London → Lisbon · 07:30 · Direct · Return</span><b>{format(178)}</b></div>
-                <div><BedIcon size={16}/><span>Guesthouse in Alfama · 3 nights</span><b>{format(260)}</b></div>
-                <small>Tell Mylz your next idea</small>
-                <small>Illustrative trip · Sample options and prices</small>
-              </div> : null}
-              {index === 1 && <Link className="journey-card-cta" href={`/chat?q=${encodeURIComponent(PROMPT)}`}>Book with MylzAI <FlyIcon/></Link>}
-            </div>
+      <div className={styles.stories}>
+        <span className={styles.rule} aria-hidden="true"/>
+        <article className={styles.story} data-booking-step="1" aria-label="Step 1: Describe and compare" inert={pinned && active !== 0}>
+          <div className={styles.copy}>
+            <div className={styles.mask}><h3 data-reveal>Describe your trip &amp;<br/>compare your options</h3></div>
+            <div className={styles.mask}><p className={styles.description} data-reveal>Tell Mylz where you want to go and what matters to you. Compare flights and stays that fit your trip.</p></div>
+            <div className={styles.mask}><div className={styles.action} data-reveal><Link className="btn-outline on-dark" href={`/chat?draft=${encodeURIComponent(PROMPT)}`}>Tell Mylz your next idea <FlyIcon/></Link></div></div>
           </div>
-        ))}
+          <div className={styles.media}><img src={COMPARE_IMAGE} alt="Travellers planning their trip at a Lisbon café" loading="lazy"/></div>
+        </article>
+        <article className={styles.story} data-booking-step="2" aria-label="Step 2: Pick and book" inert={pinned && active !== 1}>
+          <div className={styles.copy}>
+            <div className={styles.mask}><h3 data-reveal>Pick the option that fits &amp;<br/>book with MylzAI</h3></div>
+            <div className={styles.mask}><p className={styles.description} data-reveal>Choose the flights and stay that feel right, then book your journey with MylzAI.</p></div>
+            <div className={styles.mask}><div className={styles.action} data-reveal><Link className="btn-outline on-dark" href={`/chat?q=${encodeURIComponent(PROMPT)}`}>Book with MylzAI <FlyIcon/></Link></div></div>
+          </div>
+          <div className={`${styles.media} ${styles.film}`}><img src={BOOK_IMAGE} alt="A couple arriving at a peaceful Mediterranean coastal stay" loading="lazy"/></div>
+        </article>
       </div>
-    </section>
-  );
+    </div>
+  </section>;
 }
