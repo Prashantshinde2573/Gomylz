@@ -29,6 +29,11 @@ export function StayCarousel({ stays }: { stays: Stay[] }) {
       : clamp((window.scrollY - top + innerHeight * .65) / Math.max(1, height + innerHeight * .15));
     function paint() {
       frame = 0;
+      if (matchMedia("(max-width: 600px)").matches) {
+        cards.forEach(card => card.style.removeProperty("transform"));
+        element!.scrollLeft = 0;
+        return;
+      }
       if (!reduced.matches && !interacting.current) {
         const difference = target - element!.scrollLeft;
         element!.scrollLeft += Math.abs(difference) < .6 ? difference : difference * .18;
@@ -106,6 +111,7 @@ export function StayCarousel({ stays }: { stays: Stay[] }) {
     </div>
     <div className={styles.rail} ref={rail} role="region" aria-roledescription="carousel" aria-label="Stay categories. Swipe or drag to explore." tabIndex={0}
       onPointerDown={event => {
+        if (matchMedia("(max-width: 600px)").matches) return;
         interacting.current = true;
         dragged.current = false;
         if (event.pointerType !== "mouse" || event.button !== 0) return;

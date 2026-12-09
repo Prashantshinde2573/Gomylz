@@ -70,11 +70,13 @@ export default function HomePage() {
         <div className="hero-trust-row">
           <div className="partner-band">
             <span>Accredited &amp; backed by</span>
-            <ul aria-label="Accreditation and backers">
-              {BACKERS.map((backer) => (
-                <li key={backer.name}><img src={backer.src} alt={backer.name} style={{ height: backer.height * 1.25 }} loading="lazy" /></li>
-              ))}
-            </ul>
+            <div className="backer-carousel">
+              <div className="backer-track">
+                {[0, 1].map(copy => <ul key={copy} className={copy ? "backer-copy" : undefined} aria-label={copy ? undefined : "Accreditation and backers"} aria-hidden={copy ? true : undefined}>
+                  {BACKERS.map(backer => <li key={backer.name}><img src={backer.src} alt={copy ? "" : backer.name} style={{ height: backer.height * 1.25 }} loading="lazy" /></li>)}
+                </ul>)}
+              </div>
+            </div>
           </div>
         </div>
 

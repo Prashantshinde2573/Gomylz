@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Star } from "lucide-react";
-import { ChevronLeftIcon, ChevronRightIcon } from "./Icons";
+import { FlyIcon } from "./Icons";
 
 const reviews = [
   { name: "Emily Carter", role: "Product designer · Seattle", photo: "emily-carter", quote: "I put our dates and budget in one message and had a shortlist for Lisbon in minutes. It was easy to compare the options before deciding." },
@@ -166,7 +166,7 @@ export function ReviewWall() {
           aria-label="Previous testimonial"
           onClick={() => step(-1)}
         >
-          <ChevronLeftIcon size={17} />
+          <FlyIcon direction="left" />
         </button>
         <button
           type="button"
@@ -174,7 +174,7 @@ export function ReviewWall() {
           aria-label="Next testimonial"
           onClick={() => step(1)}
         >
-          <ChevronRightIcon size={17} />
+          <FlyIcon />
         </button>
       </div>
     </div>

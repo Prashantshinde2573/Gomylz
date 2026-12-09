@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { FlyIcon } from "./Icons";
 
 export function InstagramCarousel({children}: {children: ReactNode}) {
   const track = useRef<HTMLDivElement>(null);
@@ -34,6 +34,6 @@ export function InstagramCarousel({children}: {children: ReactNode}) {
 
   return <div className="ig-carousel" role="region" aria-roledescription="carousel" aria-label="Mylz Instagram posts">
     <div className="ig-showcase-grid ig-carousel-track" ref={track} id={id}>{children}</div>
-    <div className="ig-carousel-controls"><button type="button" aria-label="Previous Instagram posts" aria-controls={id} disabled={edges.start} onClick={()=>move(-1)}><ChevronLeft size={20}/></button><button type="button" aria-label="Next Instagram posts" aria-controls={id} disabled={edges.end} onClick={()=>move(1)}><ChevronRight size={20}/></button></div>
+    <div className="ig-carousel-controls"><button type="button" aria-label="Previous Instagram posts" aria-controls={id} disabled={edges.start} onClick={()=>move(-1)}><FlyIcon direction="left"/></button><button type="button" aria-label="Next Instagram posts" aria-controls={id} disabled={edges.end} onClick={()=>move(1)}><FlyIcon/></button></div>
   </div>;
 }
