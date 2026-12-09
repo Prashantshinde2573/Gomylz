@@ -12,6 +12,7 @@ import { SearchPanel } from "@/components/SearchPanel";
 import { StayCarousel } from "@/components/StayCarousel";
 import { Trending } from "@/components/Trending";
 import { WhyPlanSection } from "@/components/WhyPlanSection";
+import { FaqDayNight } from "@/components/FaqDayNight";
 import { toISO } from "@/lib/dates";
 import { trendingTrips } from "@/lib/demo";
 import { FAQS } from "@/lib/faq";
@@ -115,14 +116,7 @@ export default function HomePage() {
 
         <section className="faq" id="faq" aria-labelledby="faq-title">
           <div className="faq-media">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/faq/travel-planning.jpg"
-              alt="Travel map with a camera, notebook and leather backpack ready for a new journey"
-              width={1800}
-              height={1422}
-              loading="lazy"
-            />
+            <FaqDayNight />
           </div>
           <div className="faq-content">
             <div className="faq-head section-intro">

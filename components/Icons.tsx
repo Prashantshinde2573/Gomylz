@@ -1,6 +1,6 @@
 import {
   ArrowLeft, ArrowRight, ArrowRightLeft, ArrowUpRight, BedDouble, Building2,
-  CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, Columns2, Globe,
+  CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Globe,
   Heart, LayoutGrid, Luggage, Menu, MessageCircleMore, Mic, Minus, MountainSnow,
   Plane, Play, Plus, Search, ShoppingBag, Sparkles,
   Square, Star, Tag, TicketCheck, Umbrella, UserRound, Users, UsersRound, X,
@@ -50,6 +50,7 @@ export const MenuIcon = outline(Menu);
 export const ChevronLeftIcon = outline(ChevronLeft, 16);
 export const ChevronRightIcon = outline(ChevronRight, 16);
 export const ChevronDownIcon = outline(ChevronDown, 14);
+export const ChevronUpIcon = outline(ChevronUp, 14);
 export const PlayIcon = outline(Play, 18);
 export const StopIcon = outline(Square, 16);
 

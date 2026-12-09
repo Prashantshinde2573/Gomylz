@@ -12430,18 +12430,136 @@ main h2 {
 .travel-home .faq-media {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 4.5;
+  max-width: 410px;
+  justify-self: center;
+  aspect-ratio: 682 / 1024;
   border-radius: var(--r-lg);
   overflow: hidden;
-  background: var(--panel);
+  background: var(--navy-deep);
 }
 
-.travel-home .faq-media img {
+.faq-day-night {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: ns-resize;
+  user-select: none;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.faq-day-night:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: -3px;
+}
+
+.faq-scene-img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 52% center;
+  object-position: center;
+  pointer-events: none;
+}
+
+.faq-scene-night {
+  z-index: 1;
+}
+
+.faq-scene-day {
+  z-index: 2;
+  will-change: clip-path;
+}
+
+.faq-phase-tag {
+  position: absolute;
+  left: 16px;
+  z-index: 3;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: opacity .25s ease;
+}
+
+.faq-phase-tag.is-day {
+  top: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--navy);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.faq-phase-tag.is-night {
+  bottom: 16px;
+  background: rgba(6, 23, 42, 0.68);
+  color: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.faq-split-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.faq-split-line {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.96) 18%, #ffffff 50%, rgba(255, 255, 255, 0.96) 82%, rgba(255, 255, 255, 0.28));
+  box-shadow: 0 0 18px rgba(0, 196, 204, 0.35), 0 1px 6px rgba(3, 16, 29, 0.45);
+  pointer-events: none;
+}
+
+.faq-split-handle {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--navy-deep);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 6px 20px rgba(3, 16, 29, 0.3);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.faq-split-handle svg:first-child {
+  margin-bottom: -3px;
+}
+
+.faq-split-handle svg:last-child {
+  margin-top: -3px;
+}
+
+.faq-day-night:hover .faq-split-handle,
+.faq-day-night.is-dragging .faq-split-handle {
+  transform: scale(1.08);
+  box-shadow: 0 8px 24px rgba(3, 16, 29, 0.4);
 }
 
 .travel-home .faq-content {
@@ -12469,8 +12587,9 @@ main h2 {
   }
 
   .travel-home .faq-media {
-    aspect-ratio: 16 / 10;
-    max-height: 360px;
+    aspect-ratio: 682 / 1024;
+    max-width: 360px;
+    margin-inline: auto;
   }
 }
 .footer.footer-with-collage { padding-top: clamp(32px, 5vw, 72px); }
