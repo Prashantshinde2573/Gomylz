@@ -53,12 +53,13 @@ export const ChevronDownIcon = outline(ChevronDown, 14);
 export const PlayIcon = outline(Play, 18);
 export const StopIcon = outline(Square, 16);
 
+/** Compact four-point sparkle cluster matching the hero's AI reference. */
 export function MylzAIIcon({ size = 16 }: IconProps) {
   return (
-    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3a9 9 0 1 0 9 9" />
-      <path d="M15.5 8.5 8.5 11.2l2.9 1.4 1.4 2.9 2.7-7Z" />
-      <circle cx="18.8" cy="5.2" r="1.7" fill="currentColor" stroke="none" />
+    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M15 4.5c1.35 5.05 2.45 6.15 7.5 7.5-5.05 1.35-6.15 2.45-7.5 7.5-1.35-5.05-2.45-6.15-7.5-7.5C12.55 10.65 13.65 9.55 15 4.5Z" />
+      <path d="M5.5 1.5c.72 2.7 1.3 3.28 4 4-2.7.72-3.28 1.3-4 4-.72-2.7-1.3-3.28-4-4 2.7-.72 3.28-1.3 4-4Z" />
+      <path d="M5 14c.8 3.03 1.47 3.7 4.5 4.5C6.47 19.3 5.8 19.97 5 23c-.8-3.03-1.47-3.7-4.5-4.5 3.03-.8 3.7-1.47 4.5-4.5Z" />
     </svg>
   );
 }
