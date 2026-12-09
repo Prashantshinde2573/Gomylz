@@ -16,6 +16,7 @@ const HINTS = [
 
 // Examples stay in the placeholder; they never become the submitted query.
 const HERO_HINTS = [
+  "Tell Mylz your trip in one sentence...",
   "Flights from London to Lisbon next Friday",
   "A long weekend in Lisbon for two",
   "A hotel in Rome for 3 nights",
@@ -34,10 +35,10 @@ const TRIP_TYPES: Array<{ label: string; prompt: string; icon: React.ReactNode }
   { label: "Ski", prompt: "A ski trip", icon: <SkiIcon size={18} /> },
 ];
 
-type Props = { variant: "hero" | "cta" };
+type Props = { variant: "hero" | "cta"; footerLeft?: React.ReactNode };
 
 /** The one-sentence ask. Submitting opens a new chat with that sentence. */
-export function PromptForm({ variant }: Props) {
+export function PromptForm({ variant, footerLeft }: Props) {
   const router = useRouter();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -107,7 +108,9 @@ export function PromptForm({ variant }: Props) {
       setValue((e as CustomEvent<string>).detail);
       // Wait a frame: the search card may be switching back to this box.
       window.requestAnimationFrame(() => {
-        inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (window.scrollY > 40) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
         inputRef.current?.focus({ preventScroll: true });
       });
     };
@@ -157,30 +160,51 @@ export function PromptForm({ variant }: Props) {
   }
 
   return (
-    <>
-      <form className="sc-row ai-row" onSubmit={submit} aria-busy={sending}>
-        <div className="ai-box">
-          {speech.supported ? (
-            <button className="sc-ico mic-btn" type="button" aria-label="Record a message" aria-pressed={speech.listening} onClick={speech.toggle}>
-              <MicIcon />
+    <form className="ai-compose" onSubmit={submit} aria-busy={sending}>
+      <div className="ai-input-wrap">
+        <label className="sr-only" htmlFor={inputId}>Your trip, in one sentence</label>
+        <input
+          ref={inputRef}
+          id={inputId}
+          type="text"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={focused || speech.listening ? "Tell Mylz your trip in one sentence..." : typedHint}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+      </div>
+      <div className="sc-footer-bar">
+        {footerLeft}
+        <div className="sc-footer-actions">
+          {speech.supported && (
+            <button
+              className="sc-mic-btn mic-btn"
+              type="button"
+              aria-label="Record a message"
+              aria-pressed={speech.listening}
+              onClick={speech.toggle}
+            >
+              <MicIcon size={18} />
             </button>
-          ) : (
-            <span className="sc-ico" aria-hidden="true">
-              <MicIcon />
-            </span>
           )}
-          <span className="sc-text">
-            <label className="sr-only" htmlFor={inputId}>Your trip, in one sentence</label>
-            <input ref={inputRef} id={inputId} type="text" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} placeholder={focused || speech.listening ? "Tell Mylz your trip in one sentence" : typedHint} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
-          </span>
+          <button
+            className="sc-go-btn prompt-send"
+            type="submit"
+            aria-label={sending ? "Opening your chat" : "Search with MylzAI"}
+            data-sending={sending}
+            disabled={sending}
+          >
+            <span>Go</span>
+            <span className="prompt-send-plane" aria-hidden="true">
+              <FlyIcon />
+            </span>
+          </button>
         </div>
-        <button className="search-btn prompt-send" type="submit" aria-label={sending ? "Opening your chat" : "Search with MylzAI"} data-sending={sending} disabled={sending}>
-          <span className="prompt-send-plane" aria-hidden="true"><FlyIcon /></span>
-        </button>
-        <span className="sr-only" role="status">{submitError || (sending ? "Message sent. Opening your chat…" : "")}</span>
-      </form>
-
-    </>
+      </div>
+      <span className="sr-only" role="status">{submitError || (sending ? "Message sent. Opening your chat…" : "")}</span>
+    </form>
   );
 }
 

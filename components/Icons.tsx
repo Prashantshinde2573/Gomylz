@@ -53,6 +53,16 @@ export const ChevronDownIcon = outline(ChevronDown, 14);
 export const PlayIcon = outline(Play, 18);
 export const StopIcon = outline(Square, 16);
 
+export function MylzAIIcon({ size = 16 }: IconProps) {
+  return (
+    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3a9 9 0 1 0 9 9" />
+      <path d="M15.5 8.5 8.5 11.2l2.9 1.4 1.4 2.9 2.7-7Z" />
+      <circle cx="18.8" cy="5.2" r="1.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function FlyIcon({ direction = "right" }: { direction?: "right" | "left" } = {}) {
   return (
     <svg className={`fly${direction === "left" ? " fly-left" : ""}`} aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">

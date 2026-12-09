@@ -8,11 +8,18 @@ import { buildSentence, CABINS, type Cabin, type TripQuery } from "@/lib/demo";
 import { createChat } from "@/lib/startChat";
 import { Calendar, type DateRange } from "./Calendar";
 import { useCurrency } from "./CurrencyProvider";
-import { BedIcon, CalendarIcon, ChevronDownIcon, FlyIcon, MinusIcon, PlusIcon, SwapIcon, UserIcon } from "./Icons";
+import { BedIcon, CalendarIcon, ChevronDownIcon, CityIcon, FlyIcon, GlobeIcon, MinusIcon, MylzAIIcon, PlaneIcon, PlusIcon, SwapIcon, UserIcon } from "./Icons";
 import { PREFILL_EVENT, PromptForm } from "./PromptForm";
 
 type Mode = "ai" | "flights" | "stays";
 type Pop = "from" | "to" | "dates" | "checkout" | "next-city" | "next-date" | "pax" | null;
+
+const PROMPT_BADGES = [
+  { label: "Plan a trip to Dubai", prompt: "Plan flights and a hotel for 5 nights in Dubai", icon: <GlobeIcon size={13} /> },
+  { label: "Weekend in Lisbon", prompt: "A long weekend in Lisbon for two, flights and a stay", icon: <PlaneIcon size={13} /> },
+  { label: "Boutique stay in Rome", prompt: "A boutique hotel in Rome for 3 nights", icon: <BedIcon size={13} /> },
+  { label: "Tokyo for a week", prompt: "Flights and a hotel in Tokyo for a week", icon: <CityIcon size={13} /> },
+];
 
 /** The hero search card: ask mylzAI in one sentence, or search flights or stays field by field. */
 export function SearchPanel() {
@@ -22,7 +29,6 @@ export function SearchPanel() {
   const today = useMemo(() => toISO(new Date()), []);
 
   const [mode, setMode] = useState<Mode>("ai");
-  const [manualMode, setManualMode] = useState<"flights" | "stays">("flights");
   const [tripType, setTripType] = useState<"return" | "one-way" | "multi-city">("return");
   const [hotelCity, setHotelCity] = useState<PlaceRef | null>(null);
   const [hotelDates, setHotelDates] = useState<DateRange>({ start: null, end: null });
@@ -68,7 +74,6 @@ export function SearchPanel() {
   function switchMode(next: Mode) {
     setMode(next);
     setPop(null);
-    if (next !== "ai") setManualMode(next);
   }
 
   function swap() {
@@ -107,21 +112,28 @@ export function SearchPanel() {
   const people = `${adults} ${adults === 1 ? "Adult" : "Adults"}${children ? `, ${children} ${children === 1 ? "Child" : "Children"}` : ""}`;
   const dateText = dates.start ? (needsRange ? `${fmtShort(dates.start)} – ${dates.end ? fmtShort(dates.end) : "…"}` : fmtShort(dates.start)) : null;
 
+  const modeTabs = (
+    <div className="sc-mode-tabs" role="tablist" aria-label="Search mode">
+      <button type="button" role="tab" aria-selected={mode === "ai"} onClick={() => switchMode("ai")}>
+        <MylzAIIcon size={15} />
+        <span>MylzAI</span>
+      </button>
+      <button type="button" role="tab" aria-selected={mode === "flights"} onClick={() => switchMode("flights")}>
+        <PlaneIcon size={15} />
+        <span>Flights</span>
+      </button>
+      <button type="button" role="tab" aria-selected={mode === "stays"} onClick={() => switchMode("stays")}>
+        <BedIcon size={15} />
+        <span>Stays</span>
+      </button>
+    </div>
+  );
+
   return (
     <div className="search-wrap" ref={searchRef}>
-      <button type="button" className="booking-switch" role="switch" aria-checked={mode === "ai"}
-        onClick={() => switchMode(mode === "ai" ? manualMode : "ai")}>
-        <span className="booking-switch-track" aria-hidden="true" /> Book with MylzAI
-      </button>
       <div className="search-card" data-mode={mode}>
-      {mode !== "ai" && (
-        <div className="sc-modes manual-modes" role="group" aria-label="Search type">
-          <button type="button" aria-pressed={mode === "flights"} onClick={() => switchMode("flights")}><FlyIcon /> Flights</button>
-          <button type="button" aria-pressed={mode === "stays"} onClick={() => switchMode("stays")}><BedIcon /> Stays</button>
-        </div>
-      )}
-      <div className="sc-top">
-        {mode === "flights" && (
+      {mode === "flights" && (
+        <div className="sc-top">
           <div className="sc-opts">
             <fieldset className="sc-trip">
               <legend className="sr-only">Trip type</legend>
@@ -142,11 +154,11 @@ export function SearchPanel() {
               <ChevronDownIcon />
             </label>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="sc-ai" hidden={mode !== "ai"}>
-        <PromptForm variant="hero" />
+        <PromptForm variant="hero" footerLeft={modeTabs} />
       </div>
 
       {mode !== "ai" && (
@@ -265,15 +277,36 @@ export function SearchPanel() {
               </button>
             </div>
           </Field>
+        </div>
+      )}
 
-          <button type="button" className="search-btn btn-fly" onClick={search}>
-            {mode === "flights" ? "Search Flights" : "Search Stays"}
-            <FlyIcon />
-          </button>
+      {mode !== "ai" && (
+        <div className="sc-footer-bar">
+          {modeTabs}
+          <div className="sc-footer-actions">
+            <button type="button" className="sc-go-btn" onClick={search}>
+              <span>{mode === "flights" ? "Search Flights" : "Search Stays"}</span>
+              <FlyIcon />
+            </button>
+          </div>
         </div>
       )}
     </div>
 
+      {mode === "ai" && (
+        <div className="hero-prompt-tips" aria-label="Trip suggestions">
+          {PROMPT_BADGES.map(({ label, prompt, icon }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent(PREFILL_EVENT, { detail: prompt }))}
+            >
+              {icon}
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

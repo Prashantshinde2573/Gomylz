@@ -1,5 +1,3 @@
-import { FeatureVisual } from "@/components/FeatureVisual";
-import Link from "next/link";
 import { InstagramShowcase } from "@/components/InstagramPosts";
 import { ReviewWall } from "@/components/ReviewWall";
 import { BookingJourney } from "@/components/BookingJourney";
@@ -12,6 +10,7 @@ import { SectionMotion } from "@/components/SectionMotion";
 import { SearchPanel } from "@/components/SearchPanel";
 import { StayCarousel } from "@/components/StayCarousel";
 import { Trending } from "@/components/Trending";
+import { WhyPlanSection } from "@/components/WhyPlanSection";
 import { BACKERS } from "@/lib/assets";
 import { toISO } from "@/lib/dates";
 import { trendingTrips } from "@/lib/demo";
@@ -24,15 +23,6 @@ const STAYS = [
   { title: "A boutique city stay", preview: "Find character-filled boutique hotels in a neighbourhood you’ll love, with the comforts that matter to you.", prompt: "Find a boutique hotel in [city] for [guests], from [check-in] to [check-out], within [nightly budget], near [neighbourhood].", image: "/images/stays/boutique.jpg" },
   { title: "A weekend hideaway", preview: "Discover inviting hideaways for a refreshing weekend escape, matched to your preferred setting and budget.", prompt: "Find a weekend hideaway in [destination] for [guests], from [check-in] to [check-out], within [nightly budget]. We prefer [setting].", image: "/images/instagram/hotel.webp" },
   { title: "A room with a view", preview: "Find a beautiful stay with a view worth waking up to, tailored to your dates, preferences and budget.", prompt: "Find a hotel with [preferred view] in [destination] for [guests], from [check-in] to [check-out], within [nightly budget].", image: "/images/stays/view.jpg" },
-];
-
-const FEATURES = [
-  { image: "voice", title: "Search in your own words", copy: "Start with an idea or give Mylz the details you already know." },
-  { image: "calendar", title: "Use the search form", copy: "Choose airports or a hotel destination, dates, and the people travelling." },
-  { image: "chat", title: "Book through MylzAI", copy: "Compare your options and book flights and stays through MylzAI." },
-  { image: "suppliers", title: "Search across suppliers", copy: "Mylz brings airline and accommodation options into the same workspace." },
-  { image: "ticket", title: "IATA TIDS registered", copy: "Mylz is listed as a travel sales intermediary and tickets through licensed partners." },
-  { image: "support", title: "Speak to the Mylz team", copy: "Contact Mylz for help with changes, cancellations, and travel disruptions." },
 ];
 
 const BOOKING = [
@@ -113,23 +103,7 @@ export default function HomePage() {
 
         } />
 
-        <section className="feature-section" id="how" aria-labelledby="feature-title">
-          <div className="section-intro centered">
-            <h2 id="feature-title">Why plan with mylz?</h2>
-            <p>Search the way you like, see your options, and know where to turn if plans change.</p>
-          </div>
-          <div className="feature-bento" tabIndex={0} role="group" aria-label="Mylz travel features">
-            {FEATURES.map(({ image, title, copy }) => (
-              <article className={`feature-bento-card feature-bento-${image}`} key={title}>
-                <div className="feature-bento-copy">
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                </div>
-                <FeatureVisual type={image} />
-              </article>
-            ))}
-          </div>
-        </section>
+        <WhyPlanSection />
 
 
         <section className="reviews" aria-labelledby="reviews-title">
