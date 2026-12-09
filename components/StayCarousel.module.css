@@ -22,7 +22,7 @@
 .dragging .card{cursor:grabbing}
 @media(hover:hover) and (pointer:fine){.card:hover img{transform:scale(1.035)}.card:hover .arrow{transform:translateX(2px);background:var(--white)}}
 @media(max-width:1000px){.section{--stay-gap:20px}.card{flex-basis:calc((100% - var(--stay-gap) * 2) / 1.99);padding:22px}.title{font-size:24px}}
-@media(max-width:600px){.section{--stay-gap:16px}.header{flex-wrap:wrap;gap:20px;margin-bottom:var(--section-heading-gap)}.section .header .heading{flex-basis:100%}.cta{margin-left:auto}.card{flex-basis:94%;aspect-ratio:6/5;padding:20px}.title{font-size:23px}.arrow{width:36px;height:36px}}
+@media(max-width:600px){.section{--stay-gap:16px}.header{flex-wrap:wrap;gap:20px;margin-bottom:var(--section-heading-gap)}.section .header .heading{flex-basis:100%}.cta{margin-left:0;margin-right:auto;justify-content:flex-start}.card{flex-basis:94%;aspect-ratio:6/5;padding:20px}.title{font-size:23px}.arrow{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.card img,.arrow{transition:none}.card:hover img{transform:none}.rail{scroll-behavior:auto}}
 
 @media(prefers-reduced-motion:reduce){.stage{position:relative!important}.card{transform:none!important}}
@@ -37,6 +37,6 @@
  .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin:0;padding:0;overflow:visible;cursor:auto;touch-action:pan-y pinch-zoom}
  .card{width:100%;height:auto;aspect-ratio:4/5;padding:14px;gap:8px;transform:none!important;flex-direction:column;align-items:flex-start;justify-content:flex-end;border-radius:12px}
  .title{font-size:clamp(16px,4.2vw,21px);line-height:1.2;max-width:none}
- .arrow{width:30px;height:30px;align-self:flex-end}
+ .arrow{position:absolute;top:14px;right:14px;width:30px;height:30px;align-self:auto}
  .arrow svg{width:16px;height:16px}
 }
