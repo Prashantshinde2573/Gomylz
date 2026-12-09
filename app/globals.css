@@ -32,6 +32,9 @@
   --aqua: #d7f7f8;
   --muted: #8493a3;
 
+  /* Supporting body copy: shared across homepage sections. */
+  --text-small: 16px;
+
   /* Spacing scale */
   --s-1: 4px;
   --s-2: 8px;
@@ -4387,6 +4390,7 @@ main h2 {
 }
 
 .travel-home .section-intro p {
+  font-size: var(--text-small);
   max-width: 480px;
   color: var(--slate);
   line-height: 1.55;
@@ -7604,3 +7608,24 @@ main h2 {
 .nav:has(+ .travel-home .hero-stats-experience[data-hero-phase="story"]):not(:focus-within):not(:has(dialog[open],details[open])){transform:translateY(calc(-100% - 2px));pointer-events:none}
 
 @media(max-height:650px) and (max-width:600px){.journey-stats{padding:24px}.travel-home .journey-stats h2{font-size:29px}.journey-stats-grid{margin-top:28px;gap:20px}.stat-icon{width:44px;height:44px;flex-basis:44px}.journey-stat-group{grid-template-columns:44px minmax(0,1fr)}.stat-copy strong{font-size:26px}}
+
+/* Shared homepage rhythm: editorial headers and media use one responsive scale. */
+.travel-home {
+  --section-heading-gap: clamp(24px, 3vw, 40px);
+  --section-content-gap: clamp(16px, 2vw, 24px);
+  --landscape-media-ratio: 16 / 9;
+}
+.travel-home :is(.section-intro, .ig-section-head) {
+  margin-bottom: var(--section-heading-gap);
+}
+/* Side-by-side headings have no content underneath them in the same column. */
+.travel-home .dest-head,
+.travel-home .stay-heading .section-intro {
+  margin-bottom: 0;
+}
+.travel-home .reviews .section-intro {
+  margin-bottom: var(--section-heading-gap);
+}
+.travel-home :is(.booking-grid, .review-wall-columns) {
+  gap: var(--section-content-gap);
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "file": "flight-editorial.jpg",
+    "photographer": "Dean Zhang",
+    "source": "https://unsplash.com/photos/yWOQxEQSWmU",
+    "image": "https://images.unsplash.com/photo-1768886834010-c577b64ab8e0?auto=format&fit=crop&w=1200&h=1500&q=88&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "file": "planning-editorial.jpg",
+    "photographer": "My Spain Visa",
+    "source": "https://unsplash.com/photos/4NkooaqwutU",
+    "image": "https://images.unsplash.com/photo-1741795843783-e6fc4c27386b?auto=format&fit=crop&w=1200&h=1500&q=88&fm=jpg",
+    "license": "https://unsplash.com/license"
+  },
+  {
+    "file": "stay-editorial.jpg",
+    "photographer": "Sidath Vimukthi",
+    "source": "https://unsplash.com/photos/BVsoS63DmUE",
+    "image": "https://images.unsplash.com/photo-1791535766539-32200ac0ba30?auto=format&fit=crop&w=1200&h=1500&q=88&fm=jpg",
+    "license": "https://unsplash.com/license"
+  }
+]

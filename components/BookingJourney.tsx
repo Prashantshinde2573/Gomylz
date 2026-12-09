@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { EnvironmentalImage } from "./EnvironmentalImage";
 import { FlyIcon } from "./Icons";
 import styles from "./BookingJourney.module.css";
 
 const PROMPT = "A long weekend in Lisbon for two, flying from London. Flights and a hotel, please.";
 const COMPARE_IMAGE = "/images/journey/plan-lisbon-editorial.jpg";
-const BOOK_IMAGE = "/images/journey/coastal-arrival-editorial.jpg";
+const BOOK_IMAGE = "/images/journey/lakeside-luxury-editorial.jpg";
 export function BookingJourney() {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -93,7 +94,7 @@ export function BookingJourney() {
             <div className={styles.mask}><p className={styles.description} data-reveal>Tell Mylz where you want to go and what matters to you. Compare flights and stays that fit your trip.</p></div>
             <div className={styles.mask}><div className={styles.action} data-reveal><Link className="btn-outline on-dark" href={`/chat?draft=${encodeURIComponent(PROMPT)}`}>Tell Mylz your next idea <FlyIcon/></Link></div></div>
           </div>
-          <div className={styles.media}><img src={COMPARE_IMAGE} alt="Travellers planning their trip at a Lisbon café" loading="lazy"/></div>
+          <div className={styles.media}><EnvironmentalImage src={COMPARE_IMAGE} alt="Travellers planning their trip at a Lisbon café" scene="cafe" active={!pinned || active === 0}/></div>
         </article>
         <article className={styles.story} data-booking-step="2" aria-label="Step 2: Pick and book" inert={pinned && active !== 1}>
           <div className={styles.copy}>
@@ -101,7 +102,7 @@ export function BookingJourney() {
             <div className={styles.mask}><p className={styles.description} data-reveal>Choose the flights and stay that feel right, then book your journey with MylzAI.</p></div>
             <div className={styles.mask}><div className={styles.action} data-reveal><Link className="btn-outline on-dark" href={`/chat?q=${encodeURIComponent(PROMPT)}`}>Book with MylzAI <FlyIcon/></Link></div></div>
           </div>
-          <div className={`${styles.media} ${styles.film}`}><img src={BOOK_IMAGE} alt="A couple arriving at a peaceful Mediterranean coastal stay" loading="lazy"/></div>
+          <div className={`${styles.media} ${styles.film}`}><EnvironmentalImage src={BOOK_IMAGE} alt="An elegant lakeside hotel terrace with breakfast and mountain views" scene="terrace" active={!pinned || active === 1}/></div>
         </article>
       </div>
     </div>

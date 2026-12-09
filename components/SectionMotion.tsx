@@ -28,6 +28,7 @@ export function SectionMotion() {
     }, { rootMargin: "0px 0px -32px" });
 
     document.querySelectorAll(revealTargets).forEach((target) => {
+      if (target.closest("[data-scroll-journey]")) return;
       if (target.getBoundingClientRect().top >= window.innerHeight) observer.observe(target);
     });
     return () => observer.disconnect();

@@ -36,9 +36,9 @@ const FEATURES = [
 ];
 
 const BOOKING = [
-  { tag: "Flights", title: "Compare the full fare", copy: "Check the route, baggage allowance, and any fees before you choose.", cta: "Search flights and stays", href: "#top", image: "/images/booking/flights.webp" },
-  { tag: "Booking terms", title: "Know what can change", copy: "Review the supplier’s rules for changes, cancellations, and refunds.", cta: "Read booking terms", href: "https://gomylz.com/terms-and-conditions", image: "/images/booking/booking-terms.webp" },
-  { tag: "Stays", title: "Find a stay that fits", copy: "Compare room rates, check-in times, and what’s included in your stay.", cta: "Explore stays", href: "#stays", image: "/images/booking/stays.webp" },
+  { tag: "Flights", title: "Compare the full fare", copy: "Check the route, baggage allowance, and any fees before you choose.", cta: "Search flights and stays", href: "#top", image: "/images/booking/flight-editorial.jpg" },
+  { tag: "Booking terms", title: "Know what can change", copy: "Review the supplier’s rules for changes, cancellations, and refunds.", cta: "Read booking terms", href: "https://gomylz.com/terms-and-conditions", image: "/images/booking/planning-editorial.jpg" },
+  { tag: "Stays", title: "Find a stay that fits", copy: "Compare room rates, check-in times, and what’s included in your stay.", cta: "Explore stays", href: "#stays", image: "/images/booking/stay-editorial.jpg" },
 ];
 
 
@@ -90,7 +90,28 @@ export default function HomePage() {
 
         <BookingJourney />
 
-        <Trending initial={trendingTrips("LON", toISO(new Date()))} />
+        <Trending initial={trendingTrips("LON", toISO(new Date()))} booking={
+        <section className="booking-section" id="fee" aria-labelledby="booking-title">
+          <div className="section-intro centered">
+            <h2 id="booking-title">What to check before you book.</h2>
+            <p>Mylz connects you with travel suppliers. Review the price and conditions for the option you choose.</p>
+          </div>
+          <div className="booking-grid">
+            {BOOKING.map(({ tag, title, copy, cta, href, image }) => (
+              <article className="booking-card" key={title}>
+                <img className="booking-card-photo" src={image} alt="" loading="lazy" />
+                <div className="booking-card-copy">
+                  <span className="booking-card-tag">{tag}</span>
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
+                  <a className="btn-outline on-dark" href={href}>{cta} <FlyIcon /></a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        } />
 
         <section className="feature-section" id="how" aria-labelledby="feature-title">
           <div className="section-intro centered">
@@ -110,25 +131,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="booking-section" id="fee" aria-labelledby="booking-title">
-          <div className="section-intro centered">
-            <h2 id="booking-title">What to check before you book.</h2>
-            <p>Mylz connects you with travel suppliers. Review the price and conditions for the option you choose.</p>
-          </div>
-          <div className="booking-grid">
-            {BOOKING.map(({ tag, title, copy, cta, href, image }) => (
-              <article className="booking-card" key={title}>
-                <img className="booking-card-photo" src={image} alt="" loading="lazy" />
-                <div className="booking-card-copy">
-                  <span className="booking-card-tag">{tag}</span>
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                  <a className="booking-card-cta" href={href}>{cta} <FlyIcon /></a>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
 
         <section className="reviews" aria-labelledby="reviews-title">
           <div className="section-intro centered">

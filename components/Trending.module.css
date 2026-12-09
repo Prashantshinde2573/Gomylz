@@ -1,0 +1,55 @@
+.section{position:relative;background:var(--white);color:var(--navy);--gallery-scale:1;--gallery-opacity:1;--intro-opacity:1;--shade-open:0%;--frame-opacity:1;--cabin-opacity:1;--logo-reveal:0;--booking-heading:0}
+.heading{text-align:center;padding:var(--section-y) var(--gutter) var(--section-heading-gap)}
+.section .heading h2{color:var(--navy);font-size:clamp(30px,3.7vw,52px)}
+.heading p{margin-top:14px;color:var(--slate);font-size:var(--text-small)}
+.track{position:relative;height:520svh}
+.stage{position:sticky;top:0;height:100svh;isolation:isolate;overflow:clip}
+.gallery{position:absolute;inset:24px 0;padding-inline:24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:20px;transform:scale(var(--gallery-scale));transform-origin:center;opacity:var(--gallery-opacity);will-change:transform}
+.destination{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:14px;background:#213345;color:var(--white);isolation:isolate}
+.destination img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s}
+.destination::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgb(0 0 0 / 65%));pointer-events:none}
+.destination[data-position="0"]{grid-area:1/1}.destination[data-position="1"]{grid-area:1/2}.destination[data-position="2"]{grid-area:1/3}.destination[data-position="3"]{grid-area:2/1}.destination[data-position="4"]{grid-area:2/3}.destination[data-position="5"]{grid-area:3/1}.destination[data-position="6"]{grid-area:3/2}.destination[data-position="7"]{grid-area:3/3}
+.caption{position:absolute;bottom:14px;left:18px;right:45px;z-index:1;display:grid;gap:2px}.caption small{text-transform:uppercase;letter-spacing:.08em;font-size:9px}.caption strong{font-size:23px;line-height:1.1;font-weight:600}.caption>span{font-size:10px;color:#ddd}
+.plane{position:absolute;right:15px;bottom:18px;z-index:1;display:grid;place-items:center;width:28px;height:28px;background:rgb(255 255 255 / 18%);border-radius:50%}
+.destination:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px}
+.windowPanel{position:absolute;z-index:2;opacity:var(--cabin-opacity);background:radial-gradient(ellipse at center,#deded8,#afb2ae 90%);border-radius:14px;pointer-events:none}
+.windowRig{position:absolute;left:50%;top:50%;height:var(--window-height,180px);aspect-ratio:1161/1355;transform:translate(-50%,-50%);z-index:4;pointer-events:none;opacity:var(--frame-opacity)}
+/* Opaque concentric mouldings replace the enlarged raster's imperfect alpha edges.
+   The inner edge shares the sky aperture's exact dimensions and curvature. */
+.frame{position:absolute;inset:14% 15%;border-radius:42% / 30%;box-shadow:0 0 0 calc(var(--window-height,180px)*.012) #9da9ac,0 0 0 calc(var(--window-height,180px)*.025) #f8f7f0,0 0 0 calc(var(--window-height,180px)*.048) #d1d1c8,0 0 0 calc(var(--window-height,180px)*.069) #eeede5,0 0 0 calc(var(--window-height,180px)*.076) #b7b9af,0 8px calc(var(--window-height,180px)*.055) calc(var(--window-height,180px)*.08) #0002}
+.sky{position:absolute;inset:0;z-index:3;overflow:hidden;clip-path:var(--sky-clip,inset(38% 40% round 45%));background:#b5d8ea;pointer-events:none}
+.cloudTrack,.nearCloudTrack{position:absolute;inset:0 auto 0 0;width:400%;height:100%;display:flex;animation:cloudFlight 90s linear infinite;animation-play-state:paused;will-change:transform}
+.cloudTrack img,.nearCloudTrack img{width:25%;height:100%;max-width:none;object-fit:cover;flex-shrink:0}
+.cloudTrack img:nth-child(even),.nearCloudTrack img:nth-child(even){transform:scaleX(-1)}
+.nearCloudTrack{top:22%;height:100%;opacity:.12;animation-duration:55s;mask-image:linear-gradient(transparent 45%,#000 100%)}
+.section[data-running="true"] .cloudTrack,.section[data-running="true"] .nearCloudTrack{animation-play-state:running}
+@keyframes cloudFlight{to{transform:translate3d(-50%,0,0)}}
+.shadeMask{position:absolute;left:50%;top:50%;width:var(--aperture-width,100px);height:var(--aperture-height,150px);transform:translate(-50%,-50%);overflow:hidden;border-radius:42% / 30%;opacity:var(--frame-opacity)}
+.shade{position:absolute;inset:-2px;background:linear-gradient(110deg,#d5d4ca,#f2f0e7 48%,#c8c9c0);border-radius:42% / 30%;box-shadow:inset 0 -8px 12px #7777;transform:translateY(var(--shade-open));will-change:transform}
+.shade span{position:absolute;bottom:12%;left:38%;width:24%;height:5px;border-radius:10px;background:#a4a69b;box-shadow:0 2px 2px #fff9}
+.flightLogo{position:absolute;inset:0;display:grid;place-items:center;opacity:var(--logo-reveal);transform:translateY(calc((1 - var(--logo-reveal))*12px))}
+.flightLogo img{width:var(--logo-size,180px);height:auto;filter:brightness(0) invert(1)}
+.scrollHint{position:absolute;z-index:5;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--slate);opacity:var(--intro-opacity);white-space:nowrap}
+.bookingLayer{position:absolute;inset:0;z-index:5;pointer-events:none;display:grid;align-items:center}
+.bookingLayer :global(.booking-section){background:transparent;margin:0;padding:30px clamp(24px,5vw,88px);width:100%;max-width:1440px;justify-self:center}
+.bookingLayer :global(.section-intro){opacity:var(--booking-heading);transform:translateY(calc((1 - var(--booking-heading))*24px));margin:0 auto 24px;max-width:800px}
+.bookingLayer :global(.section-intro h2){color:#061120;font-size:clamp(28px,3.2vw,46px);text-shadow:0 1px 18px #fff8}
+.bookingLayer :global(.section-intro p){color:#203e50;font-size:var(--text-small);margin-top:10px}
+.bookingLayer :global(.booking-grid){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.bookingLayer :global(.booking-grid .booking-card){min-height:0;height:clamp(300px,53svh,480px);aspect-ratio:auto;margin:0;opacity:calc(var(--card-reveal,0)*(1 - var(--card-leave,0)));transform:translateY(calc((1 - var(--card-reveal,0))*70px - var(--card-leave,0)*35px));pointer-events:auto;transition:none}
+.bookingLayer :global(.booking-card-copy){padding:clamp(20px,2vw,30px)}
+.bookingLayer :global(.booking-card h3){font-size:clamp(23px,2.2vw,30px)}
+.bookingLayer :global(.booking-card p){font-size:var(--text-small);line-height:1.5}
+
+@media(hover:hover){.destination:hover img{transform:scale(1.045)}}
+@media(max-width:900px){.caption{left:12px;bottom:12px}.caption strong{font-size:20px}.caption>span{display:none}.section .heading h2{font-size:38px}.bookingLayer :global(.booking-grid){gap:14px}.bookingLayer :global(.booking-section){padding-inline:24px}}
+@media(max-width:699px){.track{height:580svh}.bookingLayer :global(.booking-section){align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:80px 24px 30px}.bookingLayer :global(.section-intro){margin-bottom:20px}.bookingLayer :global(.section-intro h2){font-size:30px}.bookingLayer :global(.booking-grid){position:relative;display:block;height:clamp(300px,52svh,450px)}.bookingLayer :global(.booking-grid .booking-card){position:absolute;inset:0;width:100%;height:100%}}
+@media(max-width:600px){.heading{padding:var(--section-y) var(--gutter) var(--section-heading-gap)}.section .heading h2{font-size:32px;max-width:330px;margin:auto}.heading p{font-size:var(--text-small);margin-top:12px}.gallery{top:32px;bottom:52px;padding-inline:12px;gap:10px}.destination{border-radius:8px}.caption{left:8px;right:4px;bottom:10px;gap:4px}.caption strong{font-size:14px}.caption small{font-size:7px;letter-spacing:0}.plane{display:none}.scrollHint{bottom:26px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){.track{height:auto}.stage{position:relative;height:auto;overflow:hidden;padding-top:750px}.gallery{height:680px;bottom:auto;transform:none;opacity:1}.cloudTrack,.nearCloudTrack{animation:none!important}.shade{transform:translateY(-108%)}.windowRig{height:150px;top:365px}.sky{height:730px;clip-path:inset(40% 40% round 45%)}.windowPanel{left:34%;top:270px;width:32%;height:200px}.flightLogo,.scrollHint{display:none}.bookingLayer{position:relative;pointer-events:auto;background:#b5d8ea}.bookingLayer :global(.section-intro){opacity:1;transform:none}.bookingLayer :global(.booking-grid){height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.bookingLayer :global(.booking-grid .booking-card){position:relative;opacity:1;transform:none;height:420px}.destination img{transition:none}}
+
+/* This scene owns its reveal timing; global entrance animations must not compete. */
+.bookingLayer :global(.section-intro),.bookingLayer :global(.booking-card){animation:none!important}
+
+/* Booking guides reuse the site-wide outline action without competing overrides. */
+.bookingLayer :global(.booking-card-copy > a){margin-top:20px}
+.bookingLayer :global(.booking-grid .booking-card::before){background:linear-gradient(180deg,rgba(3,15,28,.88),rgba(3,15,28,.76) 42%,rgba(3,15,28,.24) 70%,transparent)}
