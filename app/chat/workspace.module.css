@@ -470,3 +470,57 @@
 @keyframes send-takeoff{0%{transform:translate(0,0);opacity:1}35%{transform:translate(17px,-9px);opacity:0}36%{transform:translate(-16px,9px);opacity:0}100%{transform:translate(0,0);opacity:1}}
 @keyframes send-processing{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.workspace :global(.send-plane[data-launching=true]),.workspace :global(.chat-form .go[data-sending=true]::after){animation:none}}
+
+/* Conversational commerce blocks share the existing Mylz type and palette. */
+.workspace :global(.commerce-demo-notice){display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 24px;background:var(--ground);color:var(--slate);font-size:12px;border-bottom:1px solid var(--line)}
+.workspace :global(.commerce-demo-notice strong){color:var(--navy)}
+.workspace :global(.commerce-panel){background:var(--white);border:1px solid var(--line);border-radius:18px;padding:22px;margin:20px 0;color:var(--navy);max-width:100%;animation:commerce-enter .25s ease-out}
+.workspace :global(.commerce-panel h3){font-size:24px;line-height:1.2;margin:8px 0 12px;letter-spacing:-.025em;color:var(--navy)}
+.workspace :global(.commerce-panel p),.workspace :global(.commerce-panel small){font-size:13px;line-height:1.5;color:var(--slate)}
+.workspace :global(.commerce-eyebrow){font-size:10px;letter-spacing:.12em;font-weight:600;color:var(--teal)}
+.workspace :global(.commerce-panel-head){display:flex;justify-content:space-between;gap:16px;align-items:center}
+.workspace :global(.commerce-fields){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.workspace :global(.commerce-fields label){display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:500;color:var(--navy)}
+.workspace :global(.commerce-fields input),.workspace :global(.commerce-fields select){width:100%;min-width:0;min-height:44px;border:1px solid var(--line);background:var(--ground);border-radius:10px;padding:10px;font:inherit;font-size:16px;color:var(--navy)}
+.workspace :global(.commerce-fields :is(input,select):focus-visible){outline:2px solid var(--cyan);outline-offset:2px}
+.workspace :global(.commerce-actions),.workspace :global(.commerce-mode-bar){display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:18px 0}
+.workspace :global(.commerce-mode-bar .btn-outline){color:var(--navy);background:var(--white);border-color:var(--line)}
+.workspace :global(.commerce-mode-bar button[aria-pressed=true]){background:var(--navy);color:var(--white)}
+.workspace :global(.commerce-table){overflow-x:auto;margin:18px 0;overscroll-behavior-x:contain}
+.workspace :global(.commerce-table table){width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.workspace :global(.commerce-table caption){text-align:left;font-weight:600;padding:10px 0}
+.workspace :global(.commerce-table :is(th,td)){padding:12px;min-width:120px;vertical-align:top;border-bottom:1px solid var(--line)}
+.workspace :global(.commerce-table th){font-weight:500;background:var(--ground)}
+.workspace :global(.commerce-table td small){display:block;font-size:11px;margin-top:5px}
+.workspace :global(.commerce-table th button){float:right;margin-left:8px;font-size:18px}
+.workspace :global(.commerce-flight-details){font-size:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.workspace :global(.commerce-flight-details summary){cursor:pointer;font-weight:500;min-height:26px}
+.workspace :global(.commerce-flight-details p){font-size:12px;margin:8px 0;color:var(--slate)}
+.workspace :global(.commerce-flight-details small){color:var(--slate)}
+.workspace :global(.commerce-stay-option){margin-bottom:14px}
+.workspace :global(.commerce-stay-option > button){margin:8px 0 0 12px}
+.workspace :global(.commerce-itinerary){display:grid;gap:14px;margin:18px 0;padding:16px;border-radius:12px;background:var(--ground)}
+.workspace :global(.commerce-itinerary > div){display:grid;gap:5px}
+.workspace :global(.commerce-itinerary span){font-size:12px;color:var(--slate)}
+.workspace :global(.commerce-breakdown){margin:18px 0;font-size:13px}
+.workspace :global(.commerce-breakdown summary){cursor:pointer;font-weight:600}
+.workspace :global(.commerce-breakdown dl > div){display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-bottom:1px solid var(--line)}
+.workspace :global(.commerce-breakdown dd){margin:0;text-align:right;max-width:50%}
+.workspace :global(.commerce-booking fieldset){border:0;padding:0;margin:20px 0}
+.workspace :global(.commerce-booking legend){font-size:14px;font-weight:600}
+.workspace :global(.commerce-unavailable){background:var(--ground);border:1px solid var(--line);padding:18px;border-radius:12px;margin-top:18px}
+.workspace :global(.commerce-unavailable p){margin:10px 0 16px}
+.workspace :global(.commerce-unavailable button:disabled){opacity:.55;cursor:not-allowed}
+@keyframes commerce-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+ .workspace :global(.commerce-panel){padding:16px;border-radius:14px}
+ .workspace :global(.commerce-panel h3){font-size:21px}
+ .workspace :global(.commerce-fields){grid-template-columns:1fr}
+ .workspace :global(.commerce-demo-notice){padding:8px 16px;font-size:11px}
+ .workspace :global(.compact-flight-foot > div){flex-wrap:wrap;gap:10px}
+}
+@media(prefers-reduced-motion:reduce){.workspace :global(.commerce-panel){animation:none}}
+/* Inline forms must not inherit the legacy horizontal composer layout. */
+.workspace :global(.chat-transcript .commerce-panel){display:block;position:relative;flex:none;align-items:normal;gap:normal;box-shadow:none;background:var(--white);border:1px solid var(--line);padding:22px;border-radius:18px}
+.workspace :global(.chat-transcript .commerce-panel form){display:block;position:static;background:transparent;border:0;padding:0;box-shadow:none;border-radius:0}
+.workspace :global(.commerce-fields input[type=date]){color-scheme:light}

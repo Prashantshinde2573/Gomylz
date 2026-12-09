@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { TripIntake, type IntakeRequest } from "@/components/conversation/TripIntake";
+import { Comparison } from "@/components/conversation/Comparison";
+import { BookingReview } from "@/components/conversation/BookingReview";
 import { useRouter } from "next/navigation";
 import { Menu, ShoppingBag, Plus, MessageSquare, UserRound } from "lucide-react";
 
@@ -19,7 +22,7 @@ import { useSpeech } from "@/components/useSpeech";
 import { DESTINATION_PHOTOS, HERO_POSTER, LOGO } from "@/lib/assets";
 import { cityForPlace } from "@/lib/airports";
 import { nightsBetween, fmtDuration, fmtLong, fmtShort, toISO, addDays } from "@/lib/dates";
-import { applyFollowUp, makeStays, type Flight, type Idea, type SearchResult, type Stay, type TripQuery, travellersText } from "@/lib/demo";
+import { applyFollowUp, makeStays, type Flight, type Idea, type SearchResult, type Stay, type TripQuery, travellersText, parsePrompt, buildSentence } from "@/lib/demo";
 import { createChat, readChatSeed } from "@/lib/startChat";
 
 type Found = Extract<SearchResult, { ok: true }>;
@@ -90,6 +93,12 @@ export function ChatClient({ id }: { id: string }) {
   const [staysShown, setStaysShown] = useState(4);
   const [details, setDetails] = useState<Flight | null>(null);
   const [picked, setPicked] = useState<{ flight?: Flight; stay?: Stay }>({});
+  const [tripIntake, setTripIntake] = useState<IntakeRequest | null>(null);
+  const [compareFlights, setCompareFlights] = useState<Flight[]>([]);
+  const [compareStays, setCompareStays] = useState<Stay[]>([]);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const compareRef = useRef<HTMLDivElement>(null);
   const [login, setLogin] = useState<null | "entry" | "save" | "book">(null);
   const [secondsLeft, setSecondsLeft] = useState(HOLD_SECONDS);
 
@@ -117,6 +126,21 @@ export function ChatClient({ id }: { id: string }) {
         query=completedStay(intake);setStayDraft(null);pendingHotel.current=null;
       }
 
+      if (!query) {
+        const seed = parsePrompt(prompt, toISO(new Date()), home);
+        if (seed && seed.kind !== "hotel") {
+          const originMissing = !/\bfrom\s+\S+/i.test(prompt);
+          const datesMissing = !/\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\btomorrow\b/i.test(prompt);
+          const travellersMissing = !/\b(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)\s+(?:adults?|people|persons?|travellers?|travelers?|of us)|\bcouple\b|my (?:partner|wife|husband)/i.test(prompt);
+          if (originMissing || datesMissing || travellersMissing || seed.date < toISO(new Date())) {
+            setTripIntake({prompt,seed,originMissing,datesMissing,travellersMissing});
+            say("mylz", "Let’s confirm the essentials so I can tailor your options.");
+            return;
+          }
+        }
+      }
+      setTripIntake(null);
+      setReviewOpen(false);
       setSearching(true);
       setStep(0);
       try {
@@ -131,15 +155,19 @@ export function ChatClient({ id }: { id: string }) {
           say("mylz", data.reply, false, data.ideas);
           return;
         }
+        setCompareFlights([]); setCompareStays([]);
         setResult(data);
         setSideView("results");
         setFlights(data.flights);
-        const hotels = stayQuery(data.query);
+        const hotels = stayQuery(data.query.kind === "trip" ? {...data.query,kind:"hotel",to:data.query.onward?.to??data.query.to,date:data.query.onward?.date??data.query.date} : data.query);
         setHotelQuery(hotels);
         setStays(hotels ? makeStays(hotels) : []);
         setStayFilters(parseStayFilters(prompt,{},rate) ?? {});
         setShown(4);
-        setPicked(p => query && query.to.code === data.query.to.code ? { flight: data.query.kind === "hotel" ? p.flight : data.flights.find(f => f.id === p.flight?.id), stay: p.stay } : {});
+        setPicked(p => ({
+          flight: data.query.kind === "hotel" ? p.flight : p.flight?.depDate === data.query.date ? data.flights.find(f => f.id === p.flight?.id && f.fromCode === p.flight.fromCode && f.toCode === p.flight.toCode) : undefined,
+          stay: hotels && hotelQuery && hotels.to.cityCode === hotelQuery.to.cityCode && hotels.date === hotelQuery.date && hotels.returnDate === hotelQuery.returnDate && hotels.adults === hotelQuery.adults && hotels.children === hotelQuery.children ? p.stay : undefined,
+        }));
         expiresAt.current = Date.now() + HOLD_SECONDS * 1000;
         setSecondsLeft(HOLD_SECONDS);
         const hasFlights = data.flights.length > 0;
@@ -156,7 +184,7 @@ export function ChatClient({ id }: { id: string }) {
         setSearching(false);
       }
     },
-    [home, rate, say],
+    [home, rate, say, hotelQuery],
   );
 
   const advanceStay=useCallback(async (intake:StayIntake)=>{
@@ -166,7 +194,7 @@ export function ChatClient({ id }: { id: string }) {
     const query=completedStay(intake)!;
     setStayDraft(null);pendingHotel.current=null;
     if(!result){await search(`Hotels in ${stayCityName(query)}`,query);return;}
-    setHotelQuery(query);setStays(makeStays(query));setStayFilters({});setPicked(p=>({...p,stay:undefined}));
+    setCompareStays([]);setHotelQuery(query);setStays(makeStays(query));setStayFilters({});setPicked(p=>({...p,stay:undefined}));
     say("mylz",`Here are stays in ${stayCityName(query)} for ${fmtShort(query.date)}–${fmtShort(query.returnDate!)} · ${query.adults} guest${query.adults===1?"":"s"} · ${query.rooms} room${query.rooms===1?"":"s"}.`,true);
   },[result,search,say]);
 
@@ -174,6 +202,11 @@ export function ChatClient({ id }: { id: string }) {
   const handle = useCallback(
     async (text: string) => {
       say("user", text);
+      if (tripIntake) {
+        setTripIntake(null);
+        await search(`${tripIntake.prompt} ${text}`, null);
+        return;
+      }
       if (stayDraft) {
         await advanceStay(collectStayIntake(text,toISO(new Date()),stayDraft));return;
       }
@@ -205,7 +238,7 @@ export function ChatClient({ id }: { id: string }) {
       }
       await search(text, null);
     },
-    [flights, rate, result, say, search, hotelQuery, kind, stayFilters, stays, stayDraft, advanceStay],
+    [flights, rate, result, say, search, hotelQuery, kind, stayFilters, stays, stayDraft, advanceStay, tripIntake],
   );
 
   // First ask, carried over from the homepage.
@@ -219,11 +252,12 @@ export function ChatClient({ id }: { id: string }) {
         if (Array.isArray(saved.messages)) {
           pendingHotel.current=typeof saved.pendingHotel === "string" ? saved.pendingHotel : null;
           setStayDraft(saved.stayDraft ?? null);
+          setTripIntake(saved.tripIntake ?? null);
           setMessages(saved.messages); setResult(saved.result ?? null); setFlights(saved.flights ?? []);
           const restoredHotel = saved.hotelDatesVersion === 1 && saved.hotelQuery ? stayQuery(saved.hotelQuery) : null;
           setHotelQuery(restoredHotel);setStays(restoredHotel ? saved.stays ?? makeStays(restoredHotel) : []);
           setStayView(saved.stayView === "map" ? "map" : "list"); setStayFilters(saved.stayFilters ?? {});
-          setPicked({...saved.picked,stay:restoredHotel ? saved.picked?.stay : undefined}); setKind(saved.kind === "stays" || saved.result?.query?.kind === "hotel" ? "stays" : "flights"); setTab(saved.tab === "results" ? "results" : "chat"); setSideView(saved.sideView === "cart" ? "cart" : "results");
+          setPicked({...saved.picked,stay:restoredHotel ? saved.picked?.stay : undefined}); setKind(saved.kind === "stays" || saved.result?.query?.kind === "hotel" ? "stays" : "flights"); setTab("chat"); setSideView(saved.sideView === "cart" ? "cart" : "results");
           expiresAt.current = Number(saved.expiresAt) || Date.now();
           setSecondsLeft(Math.max(0, Math.floor((expiresAt.current - Date.now()) / 1000)));
           nextId.current = Math.max(0, ...saved.messages.map((m: Message) => m.id)) + 1;
@@ -250,8 +284,8 @@ export function ChatClient({ id }: { id: string }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    try { window.sessionStorage.setItem(`mylz-workspace-${id}`, JSON.stringify({stayDraft,messages,result,flights,picked,tab,hotelQuery,stays,stayView,kind,sideView,stayFilters,hotelDatesVersion:1,pendingHotel:pendingHotel.current,expiresAt:expiresAt.current})); } catch { /* This tab still works without persistence. */ }
-  }, [hydrated,id,stayDraft,messages,result,flights,picked,tab,hotelQuery,stays,stayView,kind,sideView,stayFilters]);
+    try { window.sessionStorage.setItem(`mylz-workspace-${id}`, JSON.stringify({tripIntake,stayDraft,messages,result,flights,picked,tab,hotelQuery,stays,stayView,kind,sideView,stayFilters,hotelDatesVersion:1,pendingHotel:pendingHotel.current,expiresAt:expiresAt.current})); } catch { /* This tab still works without persistence. */ }
+  }, [hydrated,id,tripIntake,stayDraft,messages,result,flights,picked,tab,hotelQuery,stays,stayView,kind,sideView,stayFilters]);
 
   // Messages typed during a search wait their turn.
   useEffect(() => {
@@ -316,20 +350,20 @@ export function ChatClient({ id }: { id: string }) {
     setPicked(p => ({...p, flight:p.flight?.id === f.id ? undefined : f}));
     setDetails(null);
 
-    if (picked.flight?.id !== f.id) {setSideView("cart");setTab("results");}
+    if (picked.flight?.id !== f.id) {setSideView("cart");setTab("chat");}
     if (picked.flight?.id !== f.id) say("mylz", `${f.airline} to ${f.toCity} added to your trip. Explore stays or review your trip when you’re ready.`);
   }
 
   function selectStay(stay: Stay) { setStayDetails({stay,view:"rooms"}); }
   function confirmStay(stay: Stay) {
-    setPicked(p => ({...p,stay}));setStayDetails(null);setSideView("cart");setTab("results");
+    setPicked(p => ({...p,stay}));setStayDetails(null);setSideView("cart");setTab("chat");
     say("mylz",`${stay.name} added to your trip for ${stay.nights} nights. You can keep comparing or review your trip below.`);
   }
 
   function openStays() {
     setKind("stays");setSideView("results");
     if(!hotelQuery && result && !stayDraft){
-      void advanceStay(collectStayIntake("",toISO(new Date()),{},result.query));
+      void advanceStay(collectStayIntake("",toISO(new Date()),result.query.returnDate?{to:result.query.to,date:result.query.date,end:result.query.returnDate,nights:nightsBetween(result.query.date,result.query.returnDate),adults:result.query.adults,children:result.query.children,rooms:result.query.rooms}: {},result.query));
     }
     setTab("chat");
   }
@@ -350,11 +384,20 @@ export function ChatClient({ id }: { id: string }) {
     if (!result || (!picked.flight && !picked.stay)) return;
     if(picked.stay && !hotelQuery){openStays();return;}
     if (picked.flight && secondsLeft <= 0) { say("mylz", "Refresh your flight results before checkout."); return; }
-    try {
-      const checkoutId = crypto.randomUUID();
-      window.sessionStorage.setItem(`mylz-checkout-${checkoutId}`, JSON.stringify({flight:picked.flight,query:result.query,stay:picked.stay,stayQuery:hotelQuery,chatId:id,expiresAt:picked.flight ? expiresAt.current : Date.now()+HOLD_SECONDS*1000}));
-      router.push(`/checkout/${checkoutId}`);
-    } catch { say("mylz", "Your selection could not be saved. Allow session storage and try again."); }
+    setReviewOpen(true);
+    setTab("chat");
+    requestAnimationFrame(() => reviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  function toggleCompareFlight(f: Flight) {
+    if (compareFlights.some(item => item.id === f.id)) setCompareFlights(items => items.filter(item => item.id !== f.id));
+    else if (compareFlights.length < 3) setCompareFlights(items => [...items, f]);
+    else say("mylz", "Compare up to three flights at a time. Remove one to add another.");
+  }
+  function toggleCompareStay(stay: Stay) {
+    if (compareStays.some(item => item.id === stay.id)) setCompareStays(items => items.filter(item => item.id !== stay.id));
+    else if (compareStays.length < 3) setCompareStays(items => [...items, stay]);
+    else say("mylz", "Compare up to three stays at a time. Remove one to add another.");
   }
 
   function continueAsGuest() {
@@ -381,7 +424,7 @@ export function ChatClient({ id }: { id: string }) {
 
   // Modal details and drawers keep keyboard focus contained and return it on close.
   useEffect(() => {
-    const cartOpen=tab==="results" && sideView==="cart";
+    const cartOpen=false;
     if (stayDetails || (!login && !details && !historyOpen && !cartOpen)) return;
     const previous=document.activeElement as HTMLElement|null;
     const selector=details ? '[data-flight-dialog]' : login ? '.sheet[role="dialog"]' : historyOpen ? '.chat-history-drawer' : '.results-pane';
@@ -436,7 +479,7 @@ export function ChatClient({ id }: { id: string }) {
     <div className={`${ui.workspace} chat-col`} ref={workspaceRef} data-cart={Boolean(picked.flight || picked.stay)}>
       <header className="chat-app-header">
         <div><button type="button" className="chat-icon-button" aria-label="Open chat history" aria-expanded={historyOpen} onClick={()=>{setTab("chat");setHistoryOpen(true);}}><Menu size={21}/></button><Link href="/" aria-label="Mylz home"><img src={LOGO.src} width={85} height={30} alt="mylz"/></Link></div>
-        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Open cart, ${[picked.flight,picked.stay].filter(Boolean).length} items`} aria-expanded={tab==="results"&&sideView==="cart"} onClick={()=>{setHistoryOpen(false);setSideView("cart");setTab("results");}}><ShoppingBag size={20}/><span aria-live="polite">{[picked.flight,picked.stay].filter(Boolean).length}</span></button><button type="button" className="chat-icon-button" aria-label="Profile and sign in" title="Profile" aria-haspopup="dialog" onClick={()=>{setHistoryOpen(false);setTab("chat");setLogin("entry");}}><UserRound size={20}/></button></div>
+        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Review trip, ${[picked.flight,picked.stay].filter(Boolean).length} selections`} aria-expanded={reviewOpen} onClick={()=>{setHistoryOpen(false);goToCheckout();}}><ShoppingBag size={20}/><span aria-live="polite">{[picked.flight,picked.stay].filter(Boolean).length}</span></button><button type="button" className="chat-icon-button" aria-label="Profile and sign in" title="Profile" aria-haspopup="dialog" onClick={()=>{setHistoryOpen(false);setTab("chat");setLogin("entry");}}><UserRound size={20}/></button></div>
       </header>
       {historyOpen && <div className="chat-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryOpen(false);}}><aside className="chat-history-drawer" role="dialog" aria-modal="true" aria-label="Chat history"><header><h2>Your conversations</h2><button type="button" className="chat-icon-button" aria-label="Close chat history" onClick={()=>setHistoryOpen(false)}><CloseIcon/></button></header><button type="button" className="btn-dark" onClick={()=>router.push(createChat(""))}><Plus size={16}/>New chat</button><nav aria-label="Previous conversations">{history.length?history.map(chat=><Link key={chat.id} href={`/chat/${chat.id}`} aria-current={chat.id===id?"page":undefined} onClick={()=>setHistoryOpen(false)}><MessageSquare size={16}/><span>{chat.title}</span></Link>):<p>Your conversations in this browser tab will appear here.</p>}</nav></aside></div>}
       {tab==="results" && sideView==="cart" && <button type="button" className="chat-cart-backdrop" aria-label="Close cart" onClick={()=>setTab("chat")}/>}
@@ -456,6 +499,7 @@ export function ChatClient({ id }: { id: string }) {
 
           </header>
 
+          <div className="commerce-demo-notice" role="note"><strong>Interactive preview</strong><span>Sample inventory and prices · no live reservations or payments</span></div>
           <div className="chat-transcript" ref={transcriptRef} role="log" aria-live="polite" aria-relevant="additions">
             {messages.length === 0 && !searching && (
               <div className="chat-welcome"><h2>One conversation.<br/>Your next journey.</h2><p>Tell me where you want to go, when you’d like to leave,<br className="welcome-copy-break"/> or what you have in mind.</p></div>
@@ -502,6 +546,10 @@ export function ChatClient({ id }: { id: string }) {
               ),
             )}
 
+            {tripIntake && <TripIntake key={tripIntake.prompt} request={tripIntake} onCancel={()=>setTripIntake(null)} onSubmit={query=>{say("user",buildSentence(query));void search(tripIntake.prompt,query);}}/>}
+            {result && !searching && <div className="commerce-mode-bar" role="group" aria-label="Explore your trip"><button type="button" className="btn-outline sm" aria-pressed={kind==='flights'} onClick={()=>setKind('flights')}>Flights</button><button type="button" className="btn-outline sm" aria-pressed={kind==='stays'} onClick={openStays}>Stays</button><button type="button" className="link-btn" onClick={()=>setTripIntake({prompt:buildSentence(result.query),seed:result.query,originMissing:false,datesMissing:false,travellersMissing:false})}>Edit trip details</button><button type="button" className="link-btn" onClick={()=>compareRef.current?.scrollIntoView({behavior:'smooth',block:'start'})}>Compare ({compareFlights.length + compareStays.length})</button></div>}
+            <div ref={compareRef}><Comparison flights={compareFlights} stays={compareStays} query={hotelQuery} format={format} onFlight={selectFlight} onStay={selectStay} onRemoveFlight={id=>setCompareFlights(items=>items.filter(f=>f.id!==id))} onRemoveStay={id=>setCompareStays(items=>items.filter(s=>s.id!==id))} onClear={()=>{setCompareFlights([]);setCompareStays([]);}}/></div>
+
             {!searching && result && flights.length > 0 && <div className="conversation-flights" ref={shortlistRef}>
               <button type="button" className="flight-results-toggle" aria-expanded={flightsExpanded} aria-controls="saved-flight-results" onClick={()=>setFlightsExpanded(value=>!value)}><span><strong>Flights{q ? ` · ${q.from?.code ?? ""} → ${q.to.code}` : ""}</strong><small>{flights.length} options · {q && fmtShort(q.date)} · {q && travellersText(q)}</small></span><span>{flightsExpanded?"Minimize":"Maximize"}{flightsExpanded?<ChevronLeftIcon/>:<ChevronRightIcon/>}</span></button>
               <div id="saved-flight-results" className="saved-flight-results" hidden={!flightsExpanded}>
@@ -509,7 +557,8 @@ export function ChatClient({ id }: { id: string }) {
               {flights.slice(0,shown).map((f) => <article key={f.id} className="inline-flight compact-flight">
                 <div className="compact-flight-head"><div><span className="airline-monogram">{f.flightNo.slice(0,2)}</span><strong>{f.airline}</strong><small>{f.cabin}</small></div><div><strong>{format(f.priceGBP)}</strong><small>Trip total</small></div></div>
                 <div className="compact-flight-route"><div><strong>{f.depTime}</strong><span>{f.fromCode}</span></div><span>{fmtDuration(f.durationMin)} · {f.stops ? "1 stop" : "Direct"}</span><div><strong>{f.arrTime}</strong><span>{f.toCode}{f.arrDate!==f.depDate?" +1":""}</span></div></div>
-                <div className="compact-flight-foot"><small>{fmtShort(f.depDate)} · {q && travellersText(q)}</small><div><button type="button" className="link-btn" onClick={()=>setDetails(f)}>View Details</button><button className="btn-dark sm" type="button" disabled={expired} onClick={()=>selectFlight(f)}>{expired?"Expired":picked.flight?.id===f.id?"Remove":"Add to cart"}</button></div></div>
+                <div className="compact-flight-foot"><small>{fmtShort(f.depDate)} · {q && travellersText(q)}</small><div><button type="button" className="link-btn" aria-pressed={compareFlights.some(item=>item.id===f.id)} onClick={()=>toggleCompareFlight(f)}>{compareFlights.some(item=>item.id===f.id)?"Remove comparison":"Compare"}</button><button className="btn-dark sm" type="button" disabled={expired} onClick={()=>selectFlight(f)}>{expired?"Expired":picked.flight?.id===f.id?"Selected · remove":"Select flight"}</button></div></div>
+                <details className="commerce-flight-details"><summary>View Details</summary><p>{f.flightNo} · {f.cabin} · {f.carryOn} cabin bag(s) · {f.checked} checked bag(s)</p><p>{f.refundable?'Refundable sample fare':'Non-refundable sample fare'} · {f.changeFeeGBP===null?'Changes not allowed':`Change fee ${format(f.changeFeeGBP)} plus fare difference`}</p>{q?.returnDate&&<p>Return {fmtShort(q.returnDate)} included in sample fare.</p>}<small>Sample carrier and fare; baggage and conditions require live supplier validation.</small></details>
               </article>)}
               {shown < flights.length && <button type="button" className="btn-outline see-all-flights" onClick={()=>setShown(count=>Math.min(count+4,flights.length))}>View More · {Math.min(4,flights.length-shown)} more flights</button>}
 
@@ -517,7 +566,7 @@ export function ChatClient({ id }: { id: string }) {
             </div>}
             {!searching && !stayDraft && kind === "stays" && hotelQuery && <div className="conversation-stays">
               <div className="conversation-results-heading"><p>{visibleStays.length} sample stays · {stayCityName(hotelQuery)} · {fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)} · {hotelQuery.rooms ?? 1} room{hotelQuery.rooms === 1 ? "" : "s"}</p></div>
-              {visibleStays.slice(0,staysShown).map(stay=><StayCard key={stay.id} stay={stay} query={hotelQuery} format={format} onRooms={()=>selectStay(stay)} onDetails={()=>setStayDetails({stay,view:"details"})} selected={picked.stay?.id===stay.id}/>)}
+              {visibleStays.slice(0,staysShown).map(stay=><div key={stay.id} className="commerce-stay-option"><StayCard stay={stay} query={hotelQuery} format={format} onRooms={()=>selectStay(stay)} onDetails={()=>setStayDetails({stay,view:"details"})} selected={picked.stay?.id===stay.id}/><button type="button" className="link-btn" aria-pressed={compareStays.some(item=>item.id===stay.id)} onClick={()=>toggleCompareStay(stay)}>{compareStays.some(item=>item.id===stay.id)?"Remove comparison":"Compare stay"}</button></div>)}
               {staysShown < visibleStays.length && <button type="button" className="btn-outline see-all-flights" onClick={()=>setStaysShown(count=>Math.min(count+4,visibleStays.length))}>View More · {Math.min(4,visibleStays.length-staysShown)} more stays</button>}
             </div>}
             {!searching && result && flights.length === 0 && result.query.kind !== "hotel" && <div className="bubble ai">No flights match the current filters. <button type="button" className="link-btn" onClick={() => setFlights(result.flights)}>Clear filters</button></div>}
@@ -536,7 +585,9 @@ export function ChatClient({ id }: { id: string }) {
               <div>{picked.flight && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,flight:undefined}));}}>Remove flight</button>}{picked.stay && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,stay:undefined}));}}>Remove stay</button>}{picked.flight && <button type="button" className="btn-outline sm" onClick={openStays}>Explore stays <BedIcon size={15}/></button>}<button type="button" className="btn-dark sm" disabled={Boolean(picked.flight)&&expired} onClick={goToCheckout}>Review trip · {format(tripTotal)}</button></div>
             </div>}
 
-      {stayDetails && activeHotelQuery && <StayDetails key={`${stayDetails.stay.id}-${stayDetails.view}`} stay={stayDetails.stay} query={activeHotelQuery} format={format} initialView={stayDetails.view} onClose={()=>setStayDetails(null)} onBook={confirmStay}/>}
+            {result && <div ref={reviewRef} hidden={!reviewOpen || (!picked.flight && !picked.stay)}><BookingReview flight={picked.flight} stay={picked.stay} query={result.query} hotelQuery={hotelQuery} format={format} expired={Boolean(picked.flight)&&expired} onEdit={()=>{setReviewOpen(false);setKind(picked.flight?'flights':'stays');shortlistRef.current?.scrollIntoView({behavior:'smooth',block:'start'});}}/></div>}
+
+      {stayDetails && activeHotelQuery && <StayDetails inline key={`${stayDetails.stay.id}-${stayDetails.view}`} stay={stayDetails.stay} query={activeHotelQuery} format={format} initialView={stayDetails.view} onClose={()=>setStayDetails(null)} onBook={confirmStay}/>}
             {!searching && suggestions.length > 0 && (
               <div className="suggest">
 
@@ -726,8 +777,8 @@ export function ChatClient({ id }: { id: string }) {
               <CloseIcon size={18} />
             </button>
             <h2 id="login-title">{login === "book" ? "Your next journey, ready to review." : "Keep your journey close."}</h2>
-            <p>{login === "book" ? "These are sample fares. Continue to live Mylz to search current availability and complete a real booking." : "Sign in on live Mylz to keep your trip details handy."}</p>
-            <a className="btn-outline" href="https://gomylz.com/">Open live Mylz to sign in</a>
+            <p>{login === "book" ? "These are sample fares. Live booking and payment are not connected." : "Your trip is kept in this browser tab. Account sign-in is not connected."}</p>
+            <p>Account services are not connected in this preview. You can continue planning here.</p>
             <button type="button" className="btn-dark sm guest" onClick={continueAsGuest}>
               Continue as guest
             </button>

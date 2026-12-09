@@ -1,0 +1,16 @@
+import { type Flight, type Stay, type TripQuery } from "@/lib/demo";
+import { hotelInfo } from "@/lib/stays";
+import { fmtDuration } from "@/lib/dates";
+export function Comparison({flights,stays,query,format,onFlight,onStay,onRemoveFlight,onRemoveStay,onClear}:{flights:Flight[];stays:Stay[];query:TripQuery|null;format:(n:number)=>string;onFlight:(f:Flight)=>void;onStay:(s:Stay)=>void;onRemoveFlight:(id:string)=>void;onRemoveStay:(id:string)=>void;onClear:()=>void}) {
+ if(!flights.length&&!stays.length)return null;
+ return <section className="commerce-panel" aria-label="Compare trip options"><div className="commerce-panel-head"><div><span className="commerce-eyebrow">SIDE BY SIDE</span><h3>Find your fit.</h3></div><button type="button" className="link-btn" onClick={onClear}>Clear comparison</button></div><p>Sample inventory only. Lowest price is highlighted; consider the terms too.</p>
+ {flights.length>0&&<div className="commerce-table"><table><caption>Flight comparison · select up to 3</caption><thead><tr><th scope="col">Flight</th>{flights.map(f=><th scope="col" key={f.id}>{f.airline}<button type="button" onClick={()=>onRemoveFlight(f.id)} aria-label={`Remove ${f.airline} ${f.flightNo} from comparison`}>×</button></th>)}</tr></thead><tbody>
+ <tr><th scope="row">Trip total</th>{flights.map(f=><td key={f.id}><strong>{format(f.priceGBP)}</strong>{f.priceGBP===Math.min(...flights.map(x=>x.priceGBP))&&<small>Lowest sample price</small>}<small>{format(f.priceGBP-Math.min(...flights.map(x=>x.priceGBP)))} above lowest</small></td>)}</tr>
+ {['Departure','Duration','Stops','Baggage','Refunds'].map((label,i)=><tr key={label}><th scope="row">{label}</th>{flights.map(f=><td key={f.id}>{[`${f.depTime} · ${f.fromCode}`,fmtDuration(f.durationMin),f.stops?`${f.stops} stop(s)`:'Direct',`${f.carryOn} cabin / ${f.checked} checked`,f.refundable?'Refundable':'Non-refundable'][i]}</td>)}</tr>)}
+ <tr><th scope="row">Your choice</th>{flights.map(f=><td key={f.id}><button type="button" className="btn-dark sm" onClick={()=>onFlight(f)}>Select flight</button></td>)}</tr></tbody></table></div>}
+ {stays.length>0&&query&&<div className="commerce-table"><table><caption>Stay comparison · select up to 3</caption><thead><tr><th scope="col">Stay</th>{stays.map(s=><th scope="col" key={s.id}>{s.name}<button type="button" aria-label={`Remove ${s.name} from comparison`} onClick={()=>onRemoveStay(s.id)}>×</button></th>)}</tr></thead><tbody>
+ <tr><th scope="row">Stay total</th>{stays.map(s=><td key={s.id}><strong>{format(s.pricePerNightGBP*s.nights)}</strong><small>{format(s.pricePerNightGBP)} / night</small>{s.pricePerNightGBP*s.nights===Math.min(...stays.map(x=>x.pricePerNightGBP*x.nights))&&<small>Lowest sample price</small>}</td>)}</tr>
+ {['Location','Property class','Breakfast','Cancellation'].map((label,i)=><tr key={label}><th scope="row">{label}</th>{stays.map(s=>{const info=hotelInfo(s,query);return <td key={s.id}>{[s.area,`${info.stars} stars`,info.breakfast?'Available':'Check room rate',info.freeCancellation?'Refundable rates available':'Check room conditions'][i]}</td>;})}</tr>)}
+ <tr><th scope="row">Your choice</th>{stays.map(s=><td key={s.id}><button type="button" className="btn-dark sm" onClick={()=>onStay(s)}>Select room</button></td>)}</tr></tbody></table></div>}
+ </section>;
+}
