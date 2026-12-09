@@ -12510,3 +12510,38 @@ main h2 {
  .hero-trust-row .backer-track { animation:none; }
  .hero-trust-row .backer-track > .backer-copy { display:none; }
 }
+
+/* Mobile mode selection sits outside the card; desktop retains its footer tabs. */
+.sc-mobile-tabs { display:none; }
+@media(max-width:600px) {
+ .travel-home .hero .sc-mobile-tabs { display:block; width:100%; margin-bottom:10px; }
+ .travel-home .hero .sc-mobile-tabs .sc-mode-tabs { padding:4px; border:1px solid rgb(255 255 255 / 25%); border-radius:999px; background:rgb(247 248 247 / 92%); }
+ .travel-home .hero .sc-mobile-tabs .sc-mode-tabs button { border-color:transparent; }
+ .travel-home .hero .search-card .sc-mode-tabs { display:none; }
+ .travel-home .hero .search-card[data-mode="ai"] .ai-input-wrap { min-height:48px; }
+ .travel-home .hero .search-card[data-mode="ai"] .ai-compose { gap:8px; }
+ .travel-home .hero .search-card .sc-footer-bar { gap:0; padding-top:10px; }
+}
+
+/* Slim mobile AI composer; the desktop composition stays unchanged. */
+.ai-mobile-mic { display:none; }
+@media(max-width:600px) {
+ .travel-home .hero .sc-mobile-tabs .sc-mode-tabs { padding:4px; background:rgb(255 255 255 / 9%); border:1px solid rgb(255 255 255 / 18%); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+ .travel-home .hero .sc-mobile-tabs .sc-mode-tabs button { background:transparent; color:rgb(255 255 255 / 90%); box-shadow:none; }
+ .travel-home .hero .sc-mobile-tabs .sc-mode-tabs button[aria-selected="true"] { background:var(--navy); color:var(--white); border-color:rgb(255 255 255 / 16%); }
+ .travel-home .hero .search-card[data-mode="ai"] { padding:6px 7px 6px 12px; border-radius:18px; min-height:0; }
+ .travel-home .hero .search-card[data-mode="ai"] .ai-compose { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; }
+ .travel-home .hero .search-card[data-mode="ai"] .ai-mobile-mic { display:grid; place-items:center; grid-column:1; grid-row:1; width:32px; height:40px; padding:0; }
+ .travel-home .hero .search-card[data-mode="ai"] .ai-input-wrap { grid-column:2; grid-row:1; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-footer-bar { grid-column:3; grid-row:1; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-footer-actions .sc-mic-btn,
+ .travel-home .hero .search-card[data-mode="ai"] .sc-go-label { display:none; }
+ .travel-home .hero .search-card[data-mode="ai"] .ai-input-wrap { min-height:44px; height:44px; padding:0; }
+ .travel-home .hero .search-card[data-mode="ai"] .ai-input-wrap input { height:44px; width:100%; min-width:0; font-size:16px; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-footer-bar { display:flex; border:0; padding:0; gap:0; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-footer-actions { width:auto; gap:4px; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-mic-btn { width:28px; height:36px; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-mic-btn svg { width:16px; height:16px; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-go-btn { min-width:48px; width:48px; height:40px; padding:0 8px; gap:3px; border-radius:12px; font-size:12px; }
+ .travel-home .hero .search-card[data-mode="ai"] .sc-go-btn .fly { width:18px; height:18px; }
+}

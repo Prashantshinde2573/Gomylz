@@ -131,6 +131,7 @@ export function SearchPanel() {
 
   return (
     <div className="search-wrap" ref={searchRef}>
+      <div className="sc-mobile-tabs">{modeTabs}</div>
       <div className="search-card" data-mode={mode}>
       {mode === "flights" && (
         <div className="sc-top">

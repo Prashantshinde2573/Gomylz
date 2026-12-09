@@ -161,6 +161,7 @@ export function PromptForm({ variant, footerLeft }: Props) {
 
   return (
     <form className="ai-compose" onSubmit={submit} aria-busy={sending}>
+      {speech.supported && <button className="ai-mobile-mic sc-mic-btn" type="button" aria-label="Record a message" aria-pressed={speech.listening} onClick={speech.toggle}><MicIcon size={18}/></button>}
       <div className="ai-input-wrap">
         <label className="sr-only" htmlFor={inputId}>Your trip, in one sentence</label>
         <input
@@ -196,7 +197,7 @@ export function PromptForm({ variant, footerLeft }: Props) {
             data-sending={sending}
             disabled={sending}
           >
-            <span>Go</span>
+            <span className="sc-go-label">Go</span>
             <span className="prompt-send-plane" aria-hidden="true">
               <FlyIcon />
             </span>
