@@ -1,0 +1,67 @@
+.section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--navy-deep);
+  color: var(--white);
+}
+.intro {
+  position: relative;
+  z-index: 1;
+  padding: clamp(64px, 7vw, 104px) var(--gutter) 48px;
+}
+.collage {
+  position: relative;
+  height: clamp(470px, 48vw, 720px);
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--navy-deep);
+}
+.columns {
+  position: absolute;
+  inset: 0 -7%;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(10px, 1.1vw, 18px);
+}
+.column { min-width: 0; padding-top: 390px; }
+.column:nth-child(2), .column:nth-child(6) { padding-top: 300px; }
+.column:nth-child(3), .column:nth-child(5) { padding-top: 210px; }
+.column:nth-child(4) { padding-top: 120px; }
+.track { display: flex; flex-direction: column; gap: clamp(10px, 1.1vw, 18px); will-change: transform; }
+.track img {
+  display: block;
+  width: 100%;
+  height: clamp(280px, 29vw, 430px);
+  object-fit: cover;
+  margin: 0;
+  flex: none;
+  border-radius: 0;
+  /* Keep the top edge fully opaque; blend only the lower photo edge. */
+  mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+
+}
+.collage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 28%, rgb(6 23 42 / 8%) 40%, rgb(6 23 42 / 25%) 53%, rgb(6 23 42 / 50%) 66%, rgb(6 23 42 / 76%) 79%, rgb(6 23 42 / 94%) 91%, var(--navy-deep) 100%);
+}
+@media (max-width: 900px) {
+  .columns { grid-template-columns: repeat(5, minmax(0, 1fr)); inset-inline: -10%; }
+  .column:first-child, .column:last-child { display: none; }
+  .track img { height: 320px; }
+}
+@media (max-width: 600px) {
+  .intro { padding-bottom: 28px; }
+  .collage { height: 430px; }
+  .columns { grid-template-columns: repeat(3, minmax(0, 1fr)); inset-inline: -14%; }
+  .column:nth-child(2), .column:nth-child(6) { display: none; }
+  .column:nth-child(3), .column:nth-child(5) { padding-top: 170px; }
+  .column:nth-child(4) { padding-top: 90px; }
+  .track img { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) { .track { will-change: auto; transform: none !important; } }

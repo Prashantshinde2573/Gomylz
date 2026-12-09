@@ -118,13 +118,28 @@ export default function HomePage() {
         <InstagramShowcase />
 
         <section className="faq" id="faq" aria-labelledby="faq-title">
-          <div className="faq-head section-intro"><h2 id="faq-title">Frequently asked questions.</h2></div>
-          <div className="faq-list">
-            {FAQS.map((item) => (
-              <details key={item.q}>
-                <summary>{item.q}<PlusIcon size={18} /></summary><p>{item.a} {item.href && <a href={item.href}>{item.linkLabel} <FlyIcon /></a>}</p>
-              </details>
-            ))}
+          <div className="faq-media">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/faq/travel-planning.jpg"
+              alt="Travel map with a camera, notebook and leather backpack ready for a new journey"
+              width={1800}
+              height={1422}
+              loading="lazy"
+            />
+          </div>
+          <div className="faq-content">
+            <div className="faq-head section-intro">
+              <span className="eyebrow">FAQs</span>
+              <h2 id="faq-title">Frequently asked questions.</h2>
+            </div>
+            <div className="faq-list">
+              {FAQS.map((item) => (
+                <details key={item.q}>
+                  <summary>{item.q}<PlusIcon size={18} /></summary><p>{item.a} {item.href && <a href={item.href}>{item.linkLabel} <FlyIcon /></a>}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 

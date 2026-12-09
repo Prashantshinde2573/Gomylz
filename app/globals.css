@@ -9605,32 +9605,32 @@ main h2 {
   }
 }
 
-.footer .cta-form {
+:is(.footer, .footer-journey) .cta-form {
   border-radius: 20px;
   padding: 6px 6px 6px 20px;
   gap: 10px;
   box-shadow: 0 8px 28px rgb(0 0 0 / 12%);
 }
 
-.footer .cta-form input {
+:is(.footer, .footer-journey) .cta-form input {
   height: 42px;
   font-size: 14px;
 }
 
-.footer .cta-form .mic,
-.footer .cta-form .go {
+:is(.footer, .footer-journey) .cta-form .mic,
+:is(.footer, .footer-journey) .cta-form .go {
   width: 40px;
   height: 40px;
   flex: none;
   border-radius: 50%;
 }
 
-.footer .cta-form .go {
+:is(.footer, .footer-journey) .cta-form .go {
   background: var(--navy-deep);
   color: var(--white);
 }
 
-.footer .cta-form .go:is(:hover, :active, :focus-visible) {
+:is(.footer, .footer-journey) .cta-form .go:is(:hover, :active, :focus-visible) {
   background: var(--action-hover-fill);
   color: var(--action-hover-ink);
 }
@@ -10848,7 +10848,8 @@ main h2 {
 
 /* Mylz testimonial wall: staggered cards with independently looping columns. */
 .travel-home .reviews {
-  background: var(--ground)
+  background: var(--ground);
+  overflow-x: clip
 }
 
 .travel-home .reviews .section-intro {
@@ -11740,7 +11741,8 @@ main h2 {
   opacity: var(--hero-copy-opacity, 1)
 }
 
-@media (max-width: 640px), (max-height: 620px) {
+@media (max-width: 640px),
+(max-height: 620px) {
   .hero-original-content:has(.search-card:not([data-mode="ai"])) {
     overflow-y: auto;
     overflow-x: clip;
@@ -12110,8 +12112,9 @@ main h2 {
 /* Editorial "Why plan with Mylz?" section with diagonal background plane shadow. */
 .travel-home .why-plan-section {
   position: relative;
+  z-index: 2;
   isolation: isolate;
-  overflow: clip;
+  overflow: visible;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12127,11 +12130,11 @@ main h2 {
   z-index: 0;
   width: clamp(230px, 28vw, 430px);
   height: auto;
-  opacity: 0.42;
+  opacity: 0;
   pointer-events: none;
   user-select: none;
   transform: translate3d(-100%, 100%, 0);
-  will-change: transform;
+  will-change: transform, opacity;
 }
 
 .why-plan-section[data-plane-fly="true"] .why-plan-plane {
@@ -12140,10 +12143,20 @@ main h2 {
 
 @keyframes why-plan-fly {
   0% {
+    opacity: 0;
     transform: translate3d(-100%, 100%, 0);
   }
 
+  12% {
+    opacity: 0.42;
+  }
+
+  82% {
+    opacity: 0.42;
+  }
+
   100% {
+    opacity: 0;
     transform: translate3d(var(--flight-x, 100vw), calc(-1 * var(--flight-y, 600px)), 0);
   }
 }
@@ -12236,15 +12249,246 @@ main h2 {
 
   .why-plan-plane {
     width: clamp(200px, 55vw, 280px);
-    opacity: 0.34;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .why-plan-section[data-plane-fly="true"] .why-plan-plane {
     animation: none;
+    opacity: 0.42;
     left: 52%;
     bottom: 42%;
     transform: translate3d(0, 0, 0);
   }
 }
+
+/* Dawn-style tilted card carousel for testimonials (preserving site fonts and spacing). */
+.dawn-reviews {
+  position: relative;
+  width: 100%;
+  outline: none;
+}
+
+.dawn-reviews:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 6px;
+  border-radius: var(--r-lg);
+}
+
+.dawn-review-stage {
+  position: relative;
+  width: 100%;
+  padding: 16px 0 36px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.dawn-review-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.dawn-review-deck {
+  position: relative;
+  width: min(330px, 78vw);
+  height: 400px;
+  margin-inline: auto;
+}
+
+.dawn-review-card {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 32px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--white);
+  box-shadow: 0 28px 56px rgb(11 23 41 / 7%);
+  transition: transform .42s cubic-bezier(.22, .7, .2, 1), opacity .34s ease, border-color .2s ease;
+  will-change: transform, opacity;
+  user-select: none;
+}
+
+.dawn-review-card:not(.is-active) {
+  cursor: pointer;
+}
+
+.dawn-review-card blockquote {
+  margin: 0;
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.65;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
+.dawn-review-card figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.dawn-review-card figcaption img {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: 12px;
+}
+
+.dawn-review-card figcaption strong {
+  display: block;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dawn-review-card figcaption small {
+  display: block;
+  color: var(--slate);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+
+.dawn-review-arrows {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.dawn-review-arrow {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy);
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.dawn-review-arrow:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+@media (max-width: 640px) {
+  .dawn-review-stage {
+    padding: 12px 0 28px;
+  }
+
+  .dawn-review-deck {
+    width: min(310px, 78vw);
+    height: 380px;
+  }
+
+  .dawn-review-card {
+    padding: 24px 20px;
+  }
+
+  .dawn-review-card blockquote {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dawn-review-card {
+    transition: none;
+  }
+}
+
+/* Editorial two-column FAQ: left travel photography, right accordion using site typography. */
+.travel-home .faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  column-gap: clamp(32px, 5vw, 72px);
+  row-gap: var(--s-6);
+  align-items: start;
+  background: var(--ground);
+}
+
+.travel-home .faq-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 4.5;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.travel-home .faq-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% center;
+}
+
+.travel-home .faq-content {
+  min-width: 0;
+}
+
+.travel-home .faq-head {
+  grid-column: auto;
+  margin-bottom: var(--section-heading-gap);
+}
+
+.travel-home .faq-head .eyebrow {
+  margin-bottom: var(--s-3);
+}
+
+.travel-home .faq-list {
+  grid-column: auto;
+  border-top: 0;
+}
+
+@media (max-width: 900px) {
+  .travel-home .faq {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-6);
+  }
+
+  .travel-home .faq-media {
+    aspect-ratio: 16 / 10;
+    max-height: 360px;
+  }
+}
+/* The homepage collage fades into the existing footer without a second sky. */
+.footer.footer-with-collage { padding-top: clamp(32px, 5vw, 72px); }
+.footer.footer-with-collage::before { background: var(--navy-deep); }
+
+/* Curved homepage travel invitation, above the parallax columns. */
+.footer-journey .footer-banner {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 24px;
+  padding: 0;
+  border: 0;
+}
+.footer-journey .footer-pitch > a { display: none; }
+.footer-journey .footer-pitch h2 { margin: 0 0 16px; color: var(--white); }
+.footer-journey .footer-pitch p { margin: 0; }
+.footer-journey .footer-actions { width: min(100%, 680px); }
+.footer-journey .footer-actions > p { margin: 0 0 14px; }
+.footer-journey .cta-form { width: 100%; max-width: none; }
+.footer-journey .cta-form input { min-width: 0; }

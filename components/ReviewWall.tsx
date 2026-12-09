@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Star } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "./Icons";
 
 const reviews = [
   { name: "Emily Carter", role: "Product designer · Seattle", photo: "emily-carter", quote: "I put our dates and budget in one message and had a shortlist for Lisbon in minutes. It was easy to compare the options before deciding." },
@@ -15,78 +16,167 @@ const reviews = [
   { name: "Camille Laurent", role: "Brand strategist · Paris", photo: "sofia-martin", quote: "I usually spend an evening comparing tabs. This time I described our trip, made a few adjustments, and had a clear shortlist before dinner." },
 ];
 
-function ReviewCard({ review }: { review: typeof reviews[number] }) {
-  return <figure className="wall-review">
-    <div className="wall-stars" aria-label="5 out of 5 stars">{Array.from({ length: 5 }, (_, i) => <Star key={i} size={14} fill="currentColor" aria-hidden="true" />)}</div>
-    <blockquote>{review.quote}</blockquote>
-    <figcaption>
-      <img src={`/images/reviews/${review.photo}.webp`} width={44} height={44} alt="" loading="lazy" />
-      <span><strong>{review.name}</strong><small>{review.role}</small></span>
-    </figcaption>
-  </figure>;
-}
-
-function MobileReviews() {
-  const viewport = useRef<HTMLDivElement>(null);
-  const touching = useRef(false);
-  const resumeAt = useRef(0);
-  useEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const mobile = matchMedia("(max-width: 640px)");
-    let frame = 0, previous = 0, period = 0, remainder = 0;
-    const measure = () => {
-      period = (el.firstElementChild as HTMLElement)?.getBoundingClientRect().width || 0;
-      if (period) el.scrollLeft = period;
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    measure();
-    const tick = (time: number) => {
-      const elapsed = previous ? Math.min(time - previous, 50) : 0;
-      previous = time;
-      if (mobile.matches && !motion.matches && !touching.current && time > resumeAt.current && period) {
-        remainder += elapsed * .025;
-        const pixels = Math.floor(remainder);
-        if (pixels) { el.scrollLeft += pixels; remainder -= pixels; }
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, []);
-  return <div className="review-mobile-loop" ref={viewport} role="region" aria-label="Sample customer reviews. Swipe to browse." tabIndex={0}
-    onPointerDown={() => { touching.current = true; }}
-    onPointerUp={() => { touching.current = false; resumeAt.current = performance.now() + 1400; }}
-    onPointerCancel={() => { touching.current = false; resumeAt.current = performance.now() + 1400; }}
-    onFocus={() => { touching.current = true; }} onBlur={() => { touching.current = false; }}
-    onScroll={() => {
-      const el = viewport.current;
-      const period = (el?.firstElementChild as HTMLElement)?.getBoundingClientRect().width || 0;
-      if (!el || !period) return;
-      if (el.scrollLeft >= period * 2) el.scrollLeft -= period;
-      else if (el.scrollLeft < period * .5) el.scrollLeft += period;
-    }}>
-    {[0, 1, 2].map(copy => <div className="review-mobile-set" key={copy} aria-hidden={copy !== 1 ? true : undefined}>
-      {reviews.map(review => <ReviewCard key={review.name} review={review} />)}
-    </div>)}
-  </div>;
+function circularOffset(index: number, active: number, length: number): number {
+  let diff = index - active;
+  if (diff > length / 2) diff -= length;
+  if (diff < -length / 2) diff += length;
+  return diff;
 }
 
 export function ReviewWall() {
-  return <div className="review-wall">
-    <div className="review-wall-window" role="region" aria-label="Sample customer reviews">
-      <div className="review-wall-columns">
-        {[0, 1, 2].map(column => <div className="review-wall-column" key={column} tabIndex={0} aria-label={`Review column ${column + 1}. Hover or focus to pause.`}>
-          <div className="review-wall-track" style={{ "--wall-duration": `${48 + column * 7}s`, "--wall-delay": `${column * -9}s` } as CSSProperties}>
-            {[0, 1].map(copy => <div className="review-wall-set" key={copy} aria-hidden={copy === 1 ? true : undefined}>
-              {reviews.filter((_, index) => index % 3 === column).map(review => <ReviewCard key={review.name} review={review} />)}
-            </div>)}
-          </div>
-        </div>)}
+  const [active, setActive] = useState(0);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const prevActiveRef = useRef(0);
+  const pointerRef = useRef<{ id: number; startX: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  const step = useCallback((delta: number) => {
+    setActive((cur) => {
+      prevActiveRef.current = cur;
+      return (cur + delta + reviews.length) % reviews.length;
+    });
+  }, []);
+
+  const goTo = useCallback((index: number) => {
+    setActive((cur) => {
+      prevActiveRef.current = cur;
+      return index;
+    });
+  }, []);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    pointerRef.current = { id: e.pointerId, startX: e.clientX, moved: false };
+    suppressClickRef.current = false;
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const ptr = pointerRef.current;
+    if (!ptr || ptr.id !== e.pointerId) return;
+    const dx = e.clientX - ptr.startX;
+    if (Math.abs(dx) > 6) ptr.moved = true;
+    setDragX(dx);
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const ptr = pointerRef.current;
+    if (!ptr || ptr.id !== e.pointerId) return;
+    const dx = e.clientX - ptr.startX;
+    if (ptr.moved) suppressClickRef.current = true;
+    pointerRef.current = null;
+    setDragging(false);
+    setDragX(0);
+    if (dx <= -48) step(1);
+    else if (dx >= 48) step(-1);
+  };
+
+  const prevActive = prevActiveRef.current;
+
+  return (
+    <div
+      className="dawn-reviews"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Sample customer reviews"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          step(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          step(1);
+        }
+      }}
+    >
+      <div
+        className={`dawn-review-stage${dragging ? " is-dragging" : ""}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+      >
+        <div className="dawn-review-deck">
+          {reviews.map((review, index) => {
+            const diff = circularOffset(index, active, reviews.length);
+            const prevDiff = circularOffset(index, prevActive, reviews.length);
+            const wrapped = Math.abs(diff - prevDiff) > 2;
+            const progress = diff + dragX / 340;
+            const abs = Math.abs(progress);
+            const opacity = abs < 0.5 ? 1 - abs * 1.35 : abs <= 2.3 ? Math.max(0.18, 0.28 - (abs - 1) * 0.08) : 0;
+            const origin = progress < 0 ? "bottom right" : progress > 0 ? "bottom left" : "center bottom";
+            const visible = abs <= 2.35;
+
+            return (
+              <figure
+                key={review.name}
+                className={`dawn-review-card${diff === 0 ? " is-active" : ""}`}
+                aria-hidden={diff !== 0}
+                onClick={() => {
+                  if (suppressClickRef.current) {
+                    suppressClickRef.current = false;
+                    return;
+                  }
+                  if (diff !== 0 && visible) goTo(index);
+                }}
+                style={{
+                  transform: `translate3d(${progress * 108}%, 0, 0) rotate(${progress * 7}deg)`,
+                  transformOrigin: origin,
+                  opacity,
+                  zIndex: 10 - Math.round(abs),
+                  pointerEvents: visible ? "auto" : "none",
+                  transition: dragging || wrapped || reducedMotion ? "none" : undefined,
+                }}
+              >
+                <div className="wall-stars" aria-label="5 out of 5 stars">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <Star key={i} size={14} fill="currentColor" aria-hidden="true" />
+                  ))}
+                </div>
+                <blockquote>“{review.quote}”</blockquote>
+                <figcaption>
+                  <img src={`/images/reviews/${review.photo}.webp`} width={44} height={44} alt="" loading="lazy" />
+                  <span>
+                    <strong>{review.name}</strong>
+                    <small>{review.role}</small>
+                  </span>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="dawn-review-arrows">
+        <button
+          type="button"
+          className="dawn-review-arrow"
+          aria-label="Previous testimonial"
+          onClick={() => step(-1)}
+        >
+          <ChevronLeftIcon size={17} />
+        </button>
+        <button
+          type="button"
+          className="dawn-review-arrow"
+          aria-label="Next testimonial"
+          onClick={() => step(1)}
+        >
+          <ChevronRightIcon size={17} />
+        </button>
       </div>
     </div>
-    <MobileReviews />
-  </div>;
+  );
 }
