@@ -7,8 +7,8 @@ export const LOGO = { src: "/images/mylz-wordmark.svg", width: 103, height: 36 }
 export const HERO_POSTER = "/videos/gomylz-hero-poster.jpg";
 
 /** Current homepage background video and its matching still frame. */
-export const HERO_VIDEO = "/videos/hero-cinematic-1080p.mp4";
-export const HOMEPAGE_HERO_POSTER = "/videos/hero-cinematic-poster.jpg";
+export const HERO_VIDEO = "/videos/hero-whatsapp.mp4";
+export const HOMEPAGE_HERO_POSTER = "/videos/hero-whatsapp-poster.jpg";
 
 export const BACKERS = [
   // Heights balance each logo's visual weight inside its tile.
