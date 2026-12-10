@@ -27,7 +27,7 @@ import { BagIcon, BedIcon, CalendarIcon, GridIcon, SparkleIcon, CalendarXIcon, C
 import { useSpeech } from "@/components/useSpeech";
 import { DESTINATION_PHOTOS, HERO_POSTER, LOGO } from "@/lib/assets";
 import { cityForPlace } from "@/lib/airports";
-import { nightsBetween, fmtDuration, fmtLong, fmtShort, toISO, addDays } from "@/lib/dates";
+import { nightsBetween, fmtDuration, fmtLong, fmtShort, travelToday, addDays } from "@/lib/dates";
 import { applyFollowUp, makeStays, type Flight, type Idea, type SearchResult, type Stay, type TripQuery, travellersText, parsePrompt } from "@/lib/demo";
 import { scrollChatElement } from "@/lib/chat-scroll";
 import { createChat, readChatSeed } from "@/lib/startChat";
@@ -133,15 +133,15 @@ export function ChatClient({ id }: { id: string }) {
   const search = useCallback(
     async (prompt: string, query: TripQuery | null, amendment = false) => {
       if (!query && /\b(hotels?|stays?|rooms?|hostels?|apartments?)\b/i.test(prompt) && !/\b(flights?|fly|flying)\b/i.test(prompt)) {
-        const intake=collectStayIntake(prompt,toISO(new Date()));
+        const intake=collectStayIntake(prompt,travelToday());
         const question=stayQuestion(intake,true);
         setKind("stays");
         if(question){setStayDraft(intake);pendingHotel.current=prompt;say("mylz",question.text,false,undefined,question.step);return;}
         query=completedStay(intake);prompt=intake.request??prompt;setStayDraft(null);pendingHotel.current=null;
       }
 
-      if (!query && (/\b(flights?|fly|flying|trip|holiday|vacation)\b/i.test(prompt) || parsePrompt(prompt,toISO(new Date()),home)?.kind === "flight")) {
-        const intake = collectFlightIntake(prompt,toISO(new Date()));
+      if (!query && (/\b(flights?|fly|flying|trip|holiday|vacation)\b/i.test(prompt) || parsePrompt(prompt,travelToday(),home)?.kind === "flight")) {
+        const intake = collectFlightIntake(prompt,travelToday());
         const question = flightQuestion(intake,true);
         if (question) { setFlightDraft(intake); say("mylz",question.text); return; }
         query = completedFlight(intake);
@@ -157,7 +157,7 @@ export function ChatClient({ id }: { id: string }) {
         const res = await fetch("/api/plan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, query, today: toISO(new Date()), origin: home, rate }),
+          body: JSON.stringify({ prompt, query, today: travelToday(), origin: home, rate }),
         });
         const data = (await res.json()) as SearchResult;
         if (!data.ok) {
@@ -218,15 +218,15 @@ export function ChatClient({ id }: { id: string }) {
   /** One message from the visitor: filter the current results, or run a new search. */
   const handle = useCallback(
     async (text: string) => {
-      if(/^find stays$/i.test(text.trim())){setFlightDraft(null);await advanceStay(collectStayIntake('',toISO(new Date()),{},result?.query));return;}
+      if(/^find stays$/i.test(text.trim())){setFlightDraft(null);await advanceStay(collectStayIntake('',travelToday(),{},result?.query));return;}
       if (flightDraft || (result && (kind !== "stays" || /\b(flights?|departure|return)\b/i.test(text)) && result.query.kind !== "hotel" && isFlightAmendment(text) && !/\b(hotels?|stays?|rooms?)\b/i.test(text))) {
-        const intake = collectFlightIntake(text,toISO(new Date()),flightDraft ?? flightDraftFromQuery(result!.query));
+        const intake = collectFlightIntake(text,travelToday(),flightDraft ?? flightDraftFromQuery(result!.query));
         const question = flightQuestion(intake,true);
         if (question) {setFlightDraft(intake);say("mylz",question.text);return;}
         await search(intake.prompt ?? text,completedFlight(intake),Boolean(result));return;
       }
       if (stayDraft) {
-        await advanceStay(collectStayIntake(text,toISO(new Date()),stayDraft));return;
+        await advanceStay(collectStayIntake(text,travelToday(),stayDraft));return;
       }
       if(result&&hotelQuery&&kind==='stays'&&/\b(?:help|set|what|choose)\b/i.test(text)&&/\b(?:budget|type|style|kind)\b/i.test(text)&&!/\d/.test(text)){
         const budget=/budget/i.test(text);
@@ -248,7 +248,7 @@ export function ChatClient({ id }: { id: string }) {
       }
       if (result && (/\b(hotels?|stays?|accommodation)\b/i.test(text) || (kind === "stays" && (namedStayCity(text) || hasStayDetails(text) || /\b(change|location|nights?)\b/i.test(text))))) {
         const previous:StayIntake=hotelQuery?{to:hotelQuery.to,date:hotelQuery.date,end:hotelQuery.returnDate,nights:nightsBetween(hotelQuery.date,hotelQuery.returnDate!),adults:hotelQuery.adults,children:hotelQuery.children,rooms:hotelQuery.rooms,budget:"existing"}:{};
-        await advanceStay(collectStayIntake(text,toISO(new Date()),previous,result.query));
+        await advanceStay(collectStayIntake(text,travelToday(),previous,result.query));
         return;
       }
       if (result && flights.length > 0) {
@@ -281,7 +281,7 @@ export function ChatClient({ id }: { id: string }) {
         if (Array.isArray(saved.messages)) {
           pendingHotel.current=typeof saved.pendingHotel === "string" ? saved.pendingHotel : null;
           setStayDraft(saved.stayDraft ?? null);
-          setFlightDraft(saved.flightDraft ?? (saved.tripIntake ? collectFlightIntake(saved.tripIntake.prompt,toISO(new Date())) : null));
+          setFlightDraft(saved.flightDraft ?? (saved.tripIntake ? collectFlightIntake(saved.tripIntake.prompt,travelToday()) : null));
           flightPreferences.current = saved.flightPreferences ?? [];
           const restored:Message[]=saved.messages.filter((m:Message,i:number,all:Message[])=>!(m.role==='mylz'&&all[i-1]?.role==='mylz'&&all[i-1]?.text===m.text)).map((m:Message,i:number)=>({...m,id:i+1}));
           setMessages(restored); setResult(saved.result ?? null); setFlights(saved.flights ?? []);
@@ -408,7 +408,7 @@ export function ChatClient({ id }: { id: string }) {
 
   function openFlights(){
     setKind('flights');setStayDraft(null);setStayDetails(null);setHotelBookingOpen(false);setReviewOpen(false);setTab('chat');
-    const intake=flightDraft??flightProgress.current??(result?.query.kind!=='hotel'&&result?.query?flightDraftFromQuery(result.query):collectFlightIntake('',toISO(new Date())));
+    const intake=flightDraft??flightProgress.current??(result?.query.kind!=='hotel'&&result?.query?flightDraftFromQuery(result.query):collectFlightIntake('',travelToday()));
     const question=flightQuestion(intake,true);
     if(question){setFlightDraft(intake);say('mylz',question.text);}else {setFlightDraft(null);say('mylz','Your flight options are ready. What would you like to refine?',false,undefined,undefined,[{label:'Direct only',prompt:'Direct flights only'},{label:'Change dates',prompt:'Change my departure'}]);}
   }
@@ -416,7 +416,7 @@ export function ChatClient({ id }: { id: string }) {
     setKind('stays');setFlightDraft(null);setStayDetails(null);setHotelBookingOpen(false);setReviewOpen(false);setSideView('results');setTab('chat');
     if(stayDraft||stayProgress.current){void advanceStay(stayDraft??stayProgress.current!);return;}
     if(hotelQuery){say('mylz',`Your stays in ${stayCityName(hotelQuery)} are ready. What would you like to refine?`,false,undefined,undefined,[{label:'Luxury',prompt:'Luxury hotels'},{label:'Boutique',prompt:'Boutique stays'},{label:'Nightly budget',prompt:'Help me set a nightly budget'}]);return;}
-    void advanceStay(collectStayIntake('',toISO(new Date()),{},result?.query));
+    void advanceStay(collectStayIntake('',travelToday(),{},result?.query));
   }
 
   function submitStayDates(date:string,nights:number){
@@ -553,7 +553,7 @@ m.role === "user" ? (
                 <div key={m.id} className="bubble ai" data-message-id={m.id} data-role="assistant">
                   <AssistantAvatar/>
                   <p>{m.text}</p>
-                  {m.id===latestMessage?.id&&!hotelBookingOpen&&(flightDraft?<><FlightSuggestions draft={flightDraft} onReply={send}/></>:stayDraft?<><StaySuggestions draft={stayDraft} format={format} onReply={send}/>{m.stayStep==='dates'&&<details className="stay-optional-calendar"><summary>Use a calendar instead</summary><StayDatesInChat initialDate={stayDraft.date} initialNights={stayDraft.nights} onSubmit={submitStayDates}/></details>}</>:<ReplyChips choices={m.suggestions??[]} onReply={send}/>)}
+                  {m.id===latestMessage?.id&&!hotelBookingOpen&&(flightDraft?<><FlightContext draft={flightDraft} onEdit={startDraft} onReply={send}/><FlightSuggestions draft={flightDraft} onReply={send}/></>:stayDraft?<><StaySuggestions draft={stayDraft} format={format} onReply={send}/>{m.stayStep==='dates'&&<details className="stay-optional-calendar"><summary>Use a calendar instead</summary><StayDatesInChat initialDate={stayDraft.date} initialNights={stayDraft.nights} onSubmit={submitStayDates}/></details>}</>:<ReplyChips choices={m.suggestions??[]} onReply={send}/>)}
                 </div>
               )
   );

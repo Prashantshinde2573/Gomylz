@@ -54,3 +54,5 @@ assert.equal(awaitingEnd.end,undefined);awaitingEnd=collect('23 January','2026-1
 assert.equal(collect('in two weeks','2026-12-10',{to:flow.to}).date,'2026-12-24');
 assert.match(collect('2 guests','2026-12-10',collect('Boutique stays in Dubai','2026-12-10')).request,/Boutique stays/);
 console.log('PASS: relative check-in/check-out edits, date-only replies, preserved preferences and guest/room context.');
+const weekend=collect('A stay in Goa next Saturday for three nights, two adults and one room, flexible budget','2026-12-10');
+assert.equal(weekend.to.cityCode,'GOI');assert.equal(weekend.date,'2026-12-12');assert.equal(weekend.end,'2026-12-15');assert.equal(weekend.adults,2);assert.equal(weekend.rooms,1);assert.equal(question(weekend,true),null);

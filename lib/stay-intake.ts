@@ -1,3 +1,4 @@
+import { datesIn } from './flight-intake';
 import { CITIES, cityRef, type PlaceRef } from './airports';
 import { addDays, nightsBetween } from './dates';
 import type { TripQuery } from './demo';
@@ -19,17 +20,7 @@ export function collectStayIntake(text:string,today:string,previous:StayIntake={
  const city=CITIES.find(c=>new RegExp(`\\b${c.city}\\b`,'i').test(text)||new RegExp(`\\b${c.code}\\b`,'i').test(text));
  if(city)s.to=cityRef(city);else if(!s.to&&flight)s.to=flight.onward?.to??flight.to;
  if(!s.adults&&flight){s.adults=flight.adults;s.children=flight.children;}
- const iso=normalized.match(/\b\d{4}-\d{2}-\d{2}\b/g)??[];
- const named=[...normalized.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+(\d{4}))?\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/gi)].map(m=>{
-  const day=Number(m[1]??m[5]);const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf((m[2]??m[4]).toLowerCase())+1;
-  const explicitYear=m[3]??m[6];let year=Number(explicitYear??today.slice(0,4));
-  const date=()=>`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-  if(!explicitYear&&date()<today)year++;
-  return date();
- });
- const dates=iso.length?iso:named;
- if(/\btomorrow\b/i.test(text)&&!dates.length)dates.push(addDays(today,1));else if(/\btoday\b/i.test(text)&&!dates.length)dates.push(today);
- const offset=normalized.match(/\bin (\d+) (days?|weeks?)\b/i);if(offset&&!dates.length&&!/\b(later|earlier)\b/i.test(text))dates.push(addDays(today,Number(offset[1])*(offset[2].startsWith('week')?7:1)));
+ const dates=datesIn(normalized,today).map(mention=>mention.date);
  if(dates[0]){if(validDate(dates[0],today)){if(s.date&&(/check[ -]?out/i.test(text)||(!previous.end&&!/check[ -]?in/i.test(text)))&&dates.length===1)s.end=dates[0];else {s.date=dates[0];s.end=undefined;}}else {s.date=undefined;s.end=undefined;}}
  if(dates[1])s.end=validDate(dates[1],today)?dates[1]:undefined;
  const relative=normalized.match(/\b(\d+)\s*days?\s*(later|earlier)\b/i);
@@ -56,5 +47,5 @@ export function completedStay(s:StayIntake):TripQuery|null {
 
 /** Recognize follow-ups that amend stay details without repeating the word hotel. */
 export function hasStayDetails(text:string):boolean {
- return /\b\d{4}-\d{2}-\d{2}\b|\b(?:today|tomorrow|later|earlier|in \d+ (?:days?|weeks?)|check[ -]?(?:in|out))\b|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine)\s*(?:nights?|adults?|guests?|people|travell?ers?|children|kids?|rooms?)\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?\b/i.test(text);
+ return /\b\d{4}-\d{2}-\d{2}\b|\b(?:today|tomorrow|(?:next |this )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|later|earlier|in \d+ (?:days?|weeks?)|check[ -]?(?:in|out))\b|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine)\s*(?:nights?|adults?|guests?|people|travell?ers?|children|kids?|rooms?)\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?\b/i.test(text);
 }

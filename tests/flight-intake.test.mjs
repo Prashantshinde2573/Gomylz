@@ -37,3 +37,23 @@ assert.equal(question(collect('Change my departure',today,fromQuery(q))).step,'d
 assert.equal(question(collect('Change my return date',today,fromQuery(q))).step,'return');
 assert.equal(collect('Change my departure airport to Paris',today,fromQuery(q)).from.cityCode,'PAR');
 assert.equal(collect('return two days later',today,fromQuery(q)).prompt,'return two days later');
+
+// Full-message extraction is independent of the question currently being asked.
+for(const previous of [undefined,collect('',today),collect('Flights to London',today)]){
+ const parsed=collect('I want a flight from Mumbai to Goa next Saturday.',today,previous);
+ assert.equal(parsed.from.cityCode,'BOM');assert.equal(parsed.to.cityCode,'GOI');assert.equal(parsed.date,'2026-12-12');assert.equal(question(parsed,true).step,'tripType');
+}
+const tickets=collect('Need two tickets from Pune to Dubai.',today,collect('',today));
+assert.equal(tickets.from.cityCode,'PNQ');assert.equal(tickets.to.cityCode,'DXB');assert.equal(tickets.adults,2);
+const returnRequest=collect('Book a return flight from Delhi to London on 15 January.',today);
+assert.equal(returnRequest.from.cityCode,'DEL');assert.equal(returnRequest.to.cityCode,'LON');assert.equal(returnRequest.date,'2027-01-15');assert.equal(returnRequest.returnDate,undefined);assert.equal(question(returnRequest).step,'return');
+const business=collect('Mumbai to Singapore, business class, for two adults.',today);
+assert.equal(business.from.cityCode,'BOM');assert.equal(business.to.cityCode,'SIN');assert.equal(business.cabin,'Business');assert.equal(business.adults,2);
+const airport=collect('Fly from Heathrow Airport to Manohar International Airport next Saturday',today);
+assert.equal(airport.from.code,'LHR');assert.equal(airport.to.code,'GOX');
+const amended=collect('Change destination to Goa',today,full);
+assert.equal(amended.to.cityCode,'GOI');assert.equal(amended.from.code,full.from.code);assert.equal(amended.date,full.date);assert.equal(amended.returnDate,full.returnDate);assert.equal(amended.cabin,full.cabin);
+const {travelToday}=await import('../lib/dates.ts');
+assert.equal(travelToday(new Date('2026-12-10T20:00:00Z'),'Asia/Kolkata'),'2026-12-11');
+assert.equal(travelToday(new Date('2026-12-10T20:00:00Z'),'America/Los_Angeles'),'2026-12-10');
+console.log('PASS: multi-field extraction, tickets, airport names, missing-field prompts and timezone calendar boundaries.');

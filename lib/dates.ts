@@ -58,3 +58,10 @@ export function fmtClock(minutesOfDay: number): string {
   const m = ((minutesOfDay % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
+
+/** Resolve relative travel dates in the visitor's calendar, never the server's. */
+export function travelToday(now=new Date(),timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone):string {
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const get=(type:string)=>parts.find(part=>part.type===type)!.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}

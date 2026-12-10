@@ -12,13 +12,20 @@ const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov',
 const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen'];
 const normalize=(text:string)=>text.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen)\b/gi,w=>String(words.indexOf(w.toLowerCase())));
 const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/** Resolve entities in mention order, not in catalog order. */
 function place(text:string,exclude?:string):PlaceRef|undefined {
-  for(const c of [...CITIES].sort((a,b)=>b.city.length-a.city.length)) {
+  const mentions:{index:number;length:number;ref:PlaceRef}[]=[];
+  for(const c of CITIES) {
     if(c.code===exclude)continue;
-    for(const a of c.airports)if(new RegExp(`\\b${escape(a.code)}\\b`,'i').test(text))return {code:a.code,cityCode:c.code,kind:'airport',label:`${a.name} - ${a.code}`};
-    if(new RegExp(`\\b(?:${escape(c.city)}|${escape(c.code)})\\b`,'i').test(text))return cityRef(c);
+    const aliases=[{name:c.city,ref:cityRef(c)},{name:c.code,ref:cityRef(c)},...c.airports.flatMap(a=>[
+      {name:a.code,ref:{code:a.code,cityCode:c.code,kind:'airport' as const,label:`${a.name} - ${a.code}`}},
+      {name:a.name,ref:{code:a.code,cityCode:c.code,kind:'airport' as const,label:`${a.name} - ${a.code}`}}
+    ])];
+    for(const {name,ref} of aliases){const match=new RegExp(`\\b${escape(name)}\\b`,'i').exec(text);if(match)mentions.push({index:match.index,length:name.length,ref});}
   }
+  return mentions.sort((a,b)=>a.index-b.index||b.length-a.length)[0]?.ref;
 }
+
 function valid(date:string):boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(`${date}T12:00:00Z`).toISOString().slice(0,10)===date;
 }
@@ -42,8 +49,8 @@ export function completedFlight(s:FlightDraft):TripQuery|null {
 }
 
 type Mention={date:string;index:number;end:number};
-function datesIn(text:string,today:string):Mention[] {
-  const pattern=/\b\d{4}-\d{2}-\d{2}\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+(\d{4}))?\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b|\b(?:the )?day after tomorrow\b|\btomorrow\b|\btoday\b|\bin (\d+) (days?|weeks?)\b|\b(?:(next|this)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi;
+export function datesIn(text:string,today:string):Mention[] {
+  const pattern=/\b\d{4}-\d{2}-\d{2}\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+(\d{4}))?\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b|\b(?:the )?day after tomorrow\b|\btomorrow\b|\btoday\b|\bin (\d+) (days?|weeks?)\b(?!\s*(?:later|earlier|after|before)\b)|\b(?:(next|this)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi;
   return [...text.matchAll(pattern)].map(m=>{
     let date='';
     if(/^\d{4}-/.test(m[0]))date=m[0];
@@ -72,7 +79,7 @@ export function collectFlightIntake(input:string,today:string,previous?:FlightDr
   const oldStep=previous?flightQuestion({...previous,error:undefined},true)?.step:undefined;
   let text=normalize(input).replace(/\b(\d{1,2})(?:st|nd|rd|th)?\s*[–-]\s*(\d{1,2})(?:st|nd|rd|th)?\s+((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)(?:\s+(\d{4}))?/gi,(_,a,b,m,y)=>`${a} ${m}${y?' '+y:''} to ${b} ${m}${y?' '+y:''}`);
   // Origin/destination labels take priority over the currently awaited answer.
-  const route=text.match(/^\s*(?:fly\s+)?(.+?)\s+(?:to|→|->)\s+(.+?)(?=\s+(?:on|depart|return|for)\b|$)/i);
+  const route=text.match(/(?:\bfrom\s+|^\s*)(.+?)\s+(?:to|→|->)\s+(.+?)(?=\s+(?:on|depart|return|for)\b|$)/i);
   const routeFrom=route?place(route[1]):undefined;
   const routeTo=route?place(route[2],routeFrom?.cityCode):undefined;
   if(routeFrom&&routeTo){s.from=routeFrom;s.to=routeTo;}
@@ -82,12 +89,12 @@ export function collectFlightIntake(input:string,today:string,previous?:FlightDr
   if(toPart){const p=place(toPart,s.from?.cityCode);if(p)s.to=p;}
   if(!s.to&&oldStep!=='origin')s.to=place(text,s.from?.cityCode);
   if(oldStep==='origin'&&!fromPart&&!toPart&&!routeFrom){const p=place(text);if(p)s.from=p;}
-  if(oldStep==='destination'&&!routeTo){const p=place(toPart??text,s.from?.cityCode);if(p)s.to=p;}
+  if(oldStep==='destination'&&!routeTo&&!fromPart){const p=place(toPart??text,s.from?.cityCode);if(p)s.to=p;}
   if((!previous&&/\b(?:trip)\b/i.test(text)&&!/return trip|round trip/i.test(text))||/\b(?:hotels?|stays?|accommodation|holiday|vacation)\b/i.test(text))s.kind='trip';
   if(/\b(?:(?:one|1)[ -]?way|no return|not returning)\b/i.test(text)){s.tripType='one-way';s.returnDate=undefined;}
   else if(/\b(?:return(?:ing)?|round[ -]?trip|back(?: on)?)\b/i.test(text)||s.kind==='trip')s.tripType='return';
   const cabin=CABINS.slice().reverse().find(c=>new RegExp(`\\b${c.toLowerCase()}\\b`).test(text.toLowerCase()));if(cabin){s.cabin=cabin;s.cabinConfirmed=true;}
-  const adults=text.match(/\b(\d+)\s*(?:adults?|people|passengers?|persons?|travell?ers?|of us)\b/i);
+  const adults=text.match(/\b(\d+)\s*(?:adults?|people|passengers?|tickets?|persons?|travell?ers?|of us)\b/i);
   const bare=text.trim().match(/^(?:for\s+)?(\d+)[.!]?$/);
   if(adults||(bare&&oldStep==='travellers')){
     const count=Number(adults?.[1]??bare?.[1]);
@@ -136,5 +143,5 @@ export function collectFlightIntake(input:string,today:string,previous?:FlightDr
   return s;
 }
 export function isFlightAmendment(text:string):boolean {
-  return /\b(?:depart(?:ure|ing)?|outbound|return(?:ing)?|homebound|inbound|leaving|later|earlier|one[ -]?way|round[ -]?trip|tomorrow|today|next (?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:premium )?economy|business|first class)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine)\s+(?:adults?|children|kids?|passengers?|people)\b|\bchange.*\b(?:from|destination|dates?)\b/i.test(text);
+  return /\b(?:tickets?|from|destination|depart(?:ure|ing)?|outbound|return(?:ing)?|homebound|inbound|leaving|later|earlier|one[ -]?way|round[ -]?trip|tomorrow|today|next (?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:premium )?economy|business|first class)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine)\s+(?:adults?|children|kids?|passengers?|people)\b|\bchange.*\b(?:from|destination|dates?)\b/i.test(text);
 }
