@@ -498,7 +498,6 @@
 .workspace :global(.commerce-flight-details p){font-size:12px;margin:8px 0;color:var(--slate)}
 .workspace :global(.commerce-flight-details small){color:var(--slate)}
 .workspace :global(.commerce-stay-option){margin-bottom:14px}
-.workspace :global(.commerce-stay-option > button){margin:8px 0 0 12px}
 .workspace :global(.commerce-itinerary){display:grid;gap:14px;margin:18px 0;padding:16px;border-radius:12px;background:var(--ground)}
 .workspace :global(.commerce-itinerary > div){display:grid;gap:5px}
 .workspace :global(.commerce-itinerary span){font-size:12px;color:var(--slate)}
@@ -524,3 +523,113 @@
 .workspace :global(.chat-transcript .commerce-panel){display:block;position:relative;flex:none;align-items:normal;gap:normal;box-shadow:none;background:var(--white);border:1px solid var(--line);padding:22px;border-radius:18px}
 .workspace :global(.chat-transcript .commerce-panel form){display:block;position:static;background:transparent;border:0;padding:0;box-shadow:none;border-radius:0}
 .workspace :global(.commerce-fields input[type=date]){color-scheme:light}
+
+.workspace :global(.flight-context){margin:16px 0;padding:14px 0;border-block:1px solid var(--line)}
+.workspace :global(.flight-context-items){display:flex;flex-wrap:wrap;gap:10px}
+.workspace :global(.flight-context-items button){display:grid;gap:4px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--white);padding:10px 13px;color:var(--navy);cursor:pointer;min-width:90px}
+.workspace :global(.flight-context-items small){font-size:11px;color:var(--slate)}
+.workspace :global(.flight-context-items strong){font-size:13px;font-weight:600}
+.workspace :global(.flight-context-items button:hover){background:var(--ground)}
+.workspace :global(.flight-context-items button:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+.workspace :global(.flight-quick-replies){display:flex;gap:8px;margin-top:12px}
+@media(max-width:600px){.workspace :global(.flight-context-items){gap:8px}.workspace :global(.flight-context-items button){flex:1 1 40%;min-width:0;padding:9px 11px}}
+
+.workspace :global(.stay-context-suggestions){display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.workspace :global(.stay-context-suggestions .chip){min-height:36px;padding:8px 13px;font-size:12px;white-space:normal}
+.workspace :global(.stay-optional-calendar){margin-top:14px;font-size:12px;color:var(--slate)}
+.workspace :global(.stay-optional-calendar>summary){padding:6px 0;cursor:pointer}
+.workspace :global(.demo-booking-heading){display:flex;gap:12px;align-items:flex-start;margin:14px 0 20px}
+.workspace :global(.demo-booking-heading>span){display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--ground);color:var(--teal)}
+.workspace :global(.demo-booking-heading h3){margin:0 0 7px;font-size:24px;line-height:1.25}
+.workspace :global(.demo-booking-heading p){margin:0;font-size:13px;line-height:1.6;color:var(--slate)}
+.workspace :global(.demo-booking-property){display:flex;align-items:center;gap:14px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.workspace :global(.demo-booking-property img){width:112px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;flex:none}
+.workspace :global(.demo-booking-property>div){display:grid;gap:6px;min-width:0}
+.workspace :global(.demo-booking-property strong){font-size:16px;line-height:1.4}
+.workspace :global(.demo-booking-property span){font-size:12px;color:var(--slate)}
+.workspace :global(.demo-booking-property small){font-size:10px;color:var(--slate)}
+.workspace :global(.demo-booking-details){display:grid;grid-template-columns:1fr 1fr;gap:20px 24px;margin:20px 0}
+.workspace :global(.demo-booking-details dt){font-size:11px;color:var(--slate);margin-bottom:6px}
+.workspace :global(.demo-booking-details dd){margin:0;font-size:13px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+.workspace :global(.demo-booking-price){border-block:1px solid var(--line);padding:16px 0;margin:20px 0}
+.workspace :global(.demo-booking-price>span){display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.workspace :global(.demo-booking-price strong){font-size:26px;letter-spacing:-.03em}
+.workspace :global(.demo-booking-price small){display:block;color:var(--slate);font-size:11px;line-height:1.6;margin-top:7px}
+.workspace :global(.demo-booking-actions){display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.workspace :global(.demo-booking-actions button){min-height:42px}
+.workspace :global(.demo-hotel-booking .demo-booking-disclaimer){font-size:11px;line-height:1.7;color:var(--slate);margin:16px 0 0}
+.workspace :global(.demo-booking-reference){display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--teal) 9%,var(--white));border:1px solid color-mix(in srgb,var(--teal) 20%,var(--line));padding:14px;border-radius:12px;margin-bottom:20px;color:var(--teal)}
+.workspace :global(.demo-booking-reference>div){display:grid;gap:5px}.workspace :global(.demo-booking-reference small){font-size:11px}.workspace :global(.demo-booking-reference strong){font-size:17px;letter-spacing:.05em}
+@media(max-width:600px){.workspace :global(.demo-booking-property img){width:88px}.workspace :global(.demo-booking-details){gap:16px}.workspace :global(.demo-booking-heading h3){font-size:21px}.workspace :global(.demo-booking-property strong){font-size:14px}.workspace :global(.demo-booking-actions button){flex:1}.workspace :global(.demo-booking-property small){line-height:1.6}}
+
+/* A single active conversational turn stays adjacent to the composer. */
+.workspace :global(.active-conversation-turn){margin:18px 0 6px;min-width:0;scroll-margin-block:20px}
+.workspace :global(.bubble.ai.active-question){max-width:100%;width:100%;box-sizing:border-box;padding:20px 0;background:none;border:0;border-radius:0;animation:question-enter .22s ease-out}
+.workspace :global(.active-question>p){font-size:18px;line-height:1.55;font-weight:500;color:var(--navy);margin:4px 0 0}
+.workspace :global(.bubble.user){margin-block:14px}.workspace :global(.bubble.ai){margin-block:12px}
+.workspace :global(.flight-context){border:0;margin:8px 0 16px;padding:0}
+.workspace :global(.flight-context-items){display:flex;flex-wrap:wrap;gap:4px 14px}
+.workspace :global(.flight-context-items button){display:inline-flex;align-items:baseline;gap:6px;border:0;border-radius:0;min-width:0;padding:4px 0;background:transparent;font-size:12px;flex:none}
+.workspace :global(.flight-context-items button small){font-size:11px}.workspace :global(.flight-context-items button strong){font-size:12px;font-weight:500}
+.workspace :global(.flight-context-items button:hover){background:none;color:var(--teal);text-decoration:underline;text-underline-offset:4px}
+.workspace :global(.conversation-starters){display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.workspace :global(.conversation-starters button){display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:40px;padding:10px 16px;border:1px solid var(--line);background:#f8fafb;border-radius:999px;font-size:13px;box-shadow:none}
+.workspace :global(.conversation-starters button svg){width:17px;height:17px}
+.workspace :global(.commerce-table){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;border-radius:12px;border:1px solid var(--line)}
+.workspace :global(.commerce-table:focus-visible){outline:2px solid var(--teal);outline-offset:3px}
+.workspace :global(.commerce-table th img){display:block;width:100%;max-width:150px;height:84px;object-fit:cover;border-radius:8px;margin:6px 0 12px}
+.workspace :global(.commerce-table tbody th){position:sticky;left:0;z-index:1}
+@keyframes question-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.workspace :global(.active-question>p){font-size:17px}.workspace :global(.flight-context-items button){flex:none}.workspace :global(.chat-transcript .commerce-panel){padding:17px}.workspace :global(.conversation-starters){justify-content:flex-start}.workspace :global(.commerce-table :is(th,td)){min-width:120px;padding:10px}}
+@media(prefers-reduced-motion:reduce){.workspace :global(.bubble.ai.active-question){animation:none}}
+.workspace :global(.conversation-mode-switch){display:flex;flex:none;justify-content:center;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.5)}
+.workspace :global(.conversation-mode-switch button){display:inline-flex;align-items:center;gap:7px;padding:8px 15px;min-height:34px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--slate);font-family:inherit;font-size:12px;cursor:pointer}
+.workspace :global(.conversation-mode-switch button[aria-pressed=true]){background:var(--navy);color:white}
+.workspace :global(.conversation-mode-switch button:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
+.workspace :global(.chat-workspace[data-view] .chat-pane>.chat-transcript:has(.active-conversation-turn)){display:flex!important;flex-direction:column}
+.workspace :global(.chat-transcript:has(.active-conversation-turn)>*){flex:none}
+.workspace :global(.chat-transcript .active-conversation-turn){margin-top:auto;padding-top:18px}
+.workspace :global(.flight-detail-action){display:block;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);width:100%;text-align:left;font-size:12px}
+/* Hidden overflow still permits focus-driven scrolling; clip outer panes instead. */
+.workspace :global(.chat-workspace[data-view]),.workspace :global(.chat-workspace[data-view] .chat-pane){overflow:clip!important}
+.workspace :global(.commerce-demo-notice){flex:none}
+/* Messages use a single ordered transcript; no detached active-question area. */
+.workspace :global(.chat-workspace[data-view] .chat-pane>.chat-transcript){display:block!important;overflow-anchor:none}
+.workspace :global(.chat-transcript .bubble.ai){display:block;width:fit-content;max-width:100%;box-sizing:border-box;margin:12px 0;padding:10px 0;background:none;border:0;border-radius:0;box-shadow:none;font-size:16px;line-height:1.6;animation:question-enter .18s ease-out}
+.workspace :global(.chat-transcript .bubble.ai>p){margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace :global(.chat-transcript .bubble.user){display:block;margin:12px 0 12px auto;max-width:85%;width:fit-content;padding:11px 16px;border-radius:18px 18px 4px 18px;font-size:14px;line-height:1.55}
+.workspace :global(.chat-transcript .conversation-flights),.workspace :global(.chat-transcript .conversation-stays){margin:14px 0 20px}
+.workspace :global(.chat-form){position:relative;z-index:3}
+.workspace :global(.chat-form input){pointer-events:auto}
+@media(max-width:600px){.workspace :global(.chat-transcript .bubble.ai){font-size:15px;margin:10px 0;padding:8px 0}.workspace :global(.chat-transcript .bubble.user){max-width:90%}}
+@media(prefers-reduced-motion:reduce){.workspace :global(.chat-transcript .bubble.ai){animation:none}}
+
+/* Assistant bubbles follow the reference's floating, overlapping brand mark. */
+.workspace :global(.chat-transcript .bubble.ai){position:relative;isolation:isolate;width:fit-content;max-width:calc(100% - 28px);margin:34px 0 22px 26px;padding:23px 26px 22px 32px;border:1.5px solid rgba(255,255,255,.98);border-radius:30px 38px 38px 12px;background:linear-gradient(125deg,rgba(255,255,255,.28),rgba(255,255,255,.78));box-shadow:inset 0 1px 0 rgba(255,255,255,.45);color:var(--navy)}
+.workspace :global(.chat-transcript .bubble.ai>p){margin:0;font-size:16px;line-height:1.65}
+.workspace :global(.assistant-avatar){position:absolute;top:-23px;left:-25px;width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:50%;background:radial-gradient(circle at 30% 20%,#72d8de 0%,#218a9c 46%,#102e49 100%);box-shadow:inset 0 1px 1px #ffffff70,0 3px 12px #143b4c0a;z-index:1}
+.workspace :global(.assistant-avatar svg){display:block;width:30px;height:29px;overflow:hidden}
+.workspace :global(.assistant-avatar image){filter:brightness(0) invert(1)}
+.workspace :global(.assistant-loading){min-width:230px}
+.workspace :global(.assistant-loading .chat-search-dots){display:flex;align-items:center;gap:8px;margin:13px 0 10px;height:13px}
+.workspace :global(.assistant-loading .chat-search-dots i){display:block;width:8px;height:8px;border-radius:50%;background:#5daebd;animation:assistant-dot 1.3s ease-in-out infinite}
+.workspace :global(.assistant-loading .chat-search-dots i:nth-child(2)){animation-delay:.16s}.workspace :global(.assistant-loading .chat-search-dots i:nth-child(3)){animation-delay:.32s}
+.workspace :global(.assistant-loading>small){display:block;font-size:11px;line-height:1.5;color:var(--slate)}
+@keyframes assistant-dot{0%,65%,100%{transform:translateY(0);opacity:.55}32%{transform:translateY(-4px);opacity:1}}
+@media(max-width:600px){.workspace :global(.chat-transcript .bubble.ai){max-width:calc(100% - 20px);margin:29px 0 18px 19px;padding:20px 18px 18px 25px;border-radius:25px 30px 30px 10px}.workspace :global(.chat-transcript .bubble.ai>p){font-size:15px;line-height:1.6}.workspace :global(.assistant-avatar){width:40px;height:40px;top:-20px;left:-19px}.workspace :global(.assistant-avatar svg){width:25px;height:25px}.workspace :global(.assistant-loading){min-width:0}}
+@media(prefers-reduced-motion:reduce){.workspace :global(.assistant-loading .chat-search-dots i){animation:none;opacity:.8}}
+
+/* Shared geometry keeps speaker identity in color and alignment alone. */
+.workspace :global(.chat-transcript .bubble.ai),
+.workspace :global(.chat-transcript .bubble.user){border-radius:24px;padding:16px 20px;font-size:15px;line-height:1.6}
+.workspace :global(.chat-transcript .bubble.ai){max-width:calc(100% - 45px);margin:20px 0 20px 45px}
+.workspace :global(.chat-transcript .bubble.ai>p){font-size:inherit;line-height:inherit}
+.workspace :global(.assistant-avatar){width:35px;height:35px;top:0;left:-45px}
+.workspace :global(.assistant-avatar svg){width:22px;height:21px}
+@media(max-width:600px){
+ .workspace :global(.chat-transcript .bubble.ai),
+ .workspace :global(.chat-transcript .bubble.user){border-radius:20px;padding:14px 16px;font-size:15px;line-height:1.6}
+ .workspace :global(.chat-transcript .bubble.ai){max-width:calc(100% - 37px);margin:18px 0 18px 37px}
+ .workspace :global(.assistant-avatar){width:29px;height:29px;top:0;left:-37px}
+ .workspace :global(.assistant-avatar svg){width:18px;height:18px}
+}

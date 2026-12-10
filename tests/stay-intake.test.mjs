@@ -44,3 +44,13 @@ assert.ok(hasStayDetails('make that two adults and one room'));
 assert.ok(hasStayDetails('December 2nd'));
 assert.ok(!hasStayDetails('Show hotels under €300 total'));
 console.log('PASS: complete Dubai request, only missing fields, retained duration/guests/rooms, ordinal and explicit-year dates, and context-aware amendments.');
+
+const flow=collect('Hotels in Dubai on 20 January 2027 for 3 nights, 2 guests and 1 room','2026-12-10');
+const shifted=collect('Move check-in two days later','2026-12-10',flow);
+assert.equal(shifted.date,'2027-01-22');assert.equal(shifted.end,'2027-01-25');assert.equal(shifted.adults,2);assert.equal(shifted.rooms,1);
+const laterCheckout=collect('Move check-out one day later','2026-12-10',flow);assert.equal(laterCheckout.end,'2027-01-24');assert.equal(laterCheckout.nights,4);
+let awaitingEnd=collect('Dubai check-in 20 January 2027, 2 guests and 1 room','2026-12-10');
+assert.equal(awaitingEnd.end,undefined);awaitingEnd=collect('23 January','2026-12-10',awaitingEnd);assert.equal(awaitingEnd.end,'2027-01-23');
+assert.equal(collect('in two weeks','2026-12-10',{to:flow.to}).date,'2026-12-24');
+assert.match(collect('2 guests','2026-12-10',collect('Boutique stays in Dubai','2026-12-10')).request,/Boutique stays/);
+console.log('PASS: relative check-in/check-out edits, date-only replies, preserved preferences and guest/room context.');

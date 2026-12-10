@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from 'react-dom';
 import { X, Plane, Luggage, Briefcase } from "lucide-react";
 import { fmtDuration, fmtLong, fmtShort } from "@/lib/dates";
 import { type Flight, type TripQuery, travellersText } from "@/lib/demo";
@@ -7,7 +8,7 @@ import ui from "./FlightDetailsPopup.module.css";
 import sidebar from "./DetailsSidebar.module.css";
 
 export function FlightDetailsPopup({flight:f,query:q,format,selected,expired,onClose,onSelect}:{flight:Flight;query:TripQuery;format:(n:number)=>string;selected:boolean;expired:boolean;onClose:()=>void;onSelect:()=>void}) {
-  return <div className={sidebar.overlay} onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+  return createPortal(<div className={sidebar.overlay} onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section className={sidebar.drawer} role="dialog" aria-modal="true" aria-labelledby="flight-dialog-title" data-flight-dialog tabIndex={-1}>
       <header className={`${sidebar.header} ${ui.header}`}><div><h2 id="flight-dialog-title">Flight details</h2><p>{f.fromCity} → {f.toCity} · {fmtShort(f.depDate)}</p></div><button type="button" className={sidebar.close} aria-label="Close flight details" onClick={onClose}><X size={20}/></button></header>
       <div className={sidebar.body}>
@@ -24,5 +25,5 @@ export function FlightDetailsPopup({flight:f,query:q,format,selected,expired,onC
       </div>
       <footer className={`${sidebar.footer} ${ui.footer}`}><div><strong>{format(f.priceGBP)}</strong><small>{q.tripType==="return"?"Return":"One way"} · {travellersText(q)} · incl. taxes</small></div><button type="button" className="btn-dark" disabled={expired} onClick={onSelect}>{expired?"Fare expired":selected?"Remove from cart":"Add to cart"}<Plane size={16}/></button></footer>
     </section>
-  </div>;
+  </div>,document.body);
 }

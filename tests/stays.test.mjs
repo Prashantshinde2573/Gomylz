@@ -29,3 +29,10 @@ assert.deepEqual(makeStays({...q,returnDate:undefined}),[]);
 console.log('PASS: flights never imply hotel dates; hotel inventory requires an explicit valid stay range.');
 
 assert.match(hotelRequest('Lisbon 2026-12-01 2026-12-99','2026-11-24').question,/valid check-out/);
+
+const nightly=parseStayFilters('under £100 per night',{},1);assert.equal(nightly.budgetPerNight,100);assert.equal(nightly.maxTotal,undefined);
+assert.ok(filterStays(stays,q,nightly).every(s=>s.pricePerNightGBP<=100));
+const boutique=parseStayFilters('Boutique stays',{},1);assert.equal(boutique.style,'boutique');assert.ok(filterStays(stays,q,boutique).every(s=>s.type==='Boutique hotel'));
+assert.equal(parseStayFilters('Change my budget to 80 per night',{},1).budgetPerNight,80);
+assert.deepEqual(parseStayFilters('Clear hotel filters',nightly,1),{});
+console.log('PASS: nightly budgets are independent of stay totals, style filters and budget amendments.');

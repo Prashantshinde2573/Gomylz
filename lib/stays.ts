@@ -1,7 +1,7 @@
 import type {Stay,TripQuery} from './demo';
 import {cityForPlace} from './airports';
 import {addDays} from './dates';
-export type StayFilters={stars?:number;breakfast?:boolean;freeCancellation?:boolean;maxTotal?:number};
+export type StayFilters={stars?:number;breakfast?:boolean;freeCancellation?:boolean;maxTotal?:number;minTotal?:number;style?:'luxury'|'boutique'|'budget';budgetPerNight?:number;minPerNight?:number};
 export type RoomRate={id:string;name:string;breakfast:boolean;refundable:boolean;pricePerNightGBP:number;cancelUntil?:string;cancellationFeeGBP:number};
 export type HotelRoom={id:string;name:string;available:number;photos:string[];rates:RoomRate[]};
 const photo=(id:string)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=1000&q=85`;
@@ -20,13 +20,23 @@ export function hotelRooms(stay:Stay,query:TripQuery):HotelRoom[]{
  });
 }
 export function bookStay(stay:Stay,query:TripQuery,room:HotelRoom,rate:RoomRate):Stay{return {...stay,pricePerNightGBP:rate.pricePerNightGBP,perks:`${room.name} · ${rate.name}`,booking:{roomName:room.name,rateName:rate.name,rateId:rate.id,refundable:rate.refundable,cancelUntil:rate.cancelUntil,cancellationFeeGBP:rate.cancellationFeeGBP,cityTaxGBP:hotelInfo(stay,query).cityTaxGBP}};}
-export function filterStays(stays:Stay[],query:TripQuery,filters:StayFilters){return stays.filter(s=>{const info=hotelInfo(s,query);return (!filters.stars||info.stars===filters.stars)&&(!filters.breakfast||info.breakfast)&&(!filters.freeCancellation||info.freeCancellation)&&(!filters.maxTotal||s.pricePerNightGBP*s.nights<=filters.maxTotal);});}
-export function parseStayFilters(text:string,current:StayFilters,rate:number):StayFilters|null {
+export function filterStays(stays:Stay[],query:TripQuery,filters:StayFilters){return stays.filter(s=>{const info=hotelInfo(s,query);return (!filters.stars||info.stars===filters.stars)&&(!filters.breakfast||info.breakfast)&&(!filters.freeCancellation||info.freeCancellation)&&(!filters.maxTotal||s.pricePerNightGBP*s.nights<=filters.maxTotal)&&(!filters.minTotal||s.pricePerNightGBP*s.nights>=filters.minTotal)&&(!filters.budgetPerNight||s.pricePerNightGBP<=filters.budgetPerNight)&&(!filters.minPerNight||s.pricePerNightGBP>=filters.minPerNight)&&(!filters.style||(filters.style==='luxury'?info.stars===5:filters.style==='boutique'?s.type==='Boutique hotel':['Guesthouse','Hostel'].includes(s.type)));});}
+export function parseStayFilters(text:string,current:StayFilters,rate:number,referenceNightly?:number):StayFilters|null {
  if(/clear (?:all |hotel |stay )?filters|show all(?: hotels| stays)?/i.test(text))return {};
  const next={...current};let handled=false;
+ const conversion=/₹/.test(text)?([1,1.17,1.27].includes(rate)?107:rate):/£/.test(text)?1:/€/.test(text)?1.17:/\$/.test(text)?1.27:rate;
  const star=text.match(/\b([345])\s*[- ]?stars?\b/i);if(star){next.stars=Number(star[1]);handled=true;}
  if(/breakfast/i.test(text)){next.breakfast=!/without|no breakfast|any breakfast/i.test(text);handled=true;}
  if(/free cancellation|refundable/i.test(text)){next.freeCancellation=!/non.refundable|no free cancellation/i.test(text);handled=true;}
- const budget=text.match(/(?:under|budget(?: of)?|less than|max(?:imum)?)\s*[₹€£$]?\s*([\d,]+)/i);if(budget){next.maxTotal=Number(budget[1].replaceAll(',',''))/Math.max(.001,rate);handled=true;}
+ const budget=text.match(/(?:under|around|about|budget(?:\s+(?:of|to|is|around|about|roughly|approximately))*|less than|max(?:imum)?)\s*[₹€£$]?\s*([\d,]+)/i);if(budget){const amount=Number(budget[1].replaceAll(',',''))/Math.max(.001,conversion);if(/per night|a night|nightly|\/night/i.test(text)||(/budget/i.test(text)&&!/total/i.test(text))){next.budgetPerNight=amount;next.maxTotal=undefined;next.minTotal=undefined;}else{next.maxTotal=amount;next.budgetPerNight=undefined;}handled=true;}
+ const range=text.match(/[₹€£$]?\s*([\d,]+)\s*[–-]\s*[₹€£$]?\s*([\d,]+)/);
+ if(range&&/per night|budget|nightly/i.test(text)){next.minPerNight=Number(range[1].replaceAll(',',''))/Math.max(.001,conversion);next.budgetPerNight=Number(range[2].replaceAll(',',''))/Math.max(.001,conversion);next.maxTotal=undefined;handled=true;}
+ const above=text.match(/[₹€£$]?\s*([\d,]+)\s*\+/);if(above&&/per night|budget|nightly/i.test(text)){next.minPerNight=Number(above[1].replaceAll(',',''))/Math.max(.001,conversion);next.budgetPerNight=undefined;next.maxTotal=undefined;handled=true;}
+ if(budget&&!range&&!above)next.minPerNight=undefined;
+ if(/no limit|flexible budget|any budget/i.test(text)){next.minPerNight=undefined;next.budgetPerNight=undefined;next.maxTotal=undefined;next.minTotal=undefined;handled=true;}
+ if(/cheaper|less expensive|more affordable/i.test(text)){next.budgetPerNight=Math.max(1,Math.floor((current.budgetPerNight??referenceNightly??80)*.8));next.maxTotal=undefined;next.minPerNight=undefined;handled=true;}
+ if(/luxury/i.test(text)){next.style='luxury';next.stars=undefined;handled=true;}
+ if(/boutique/i.test(text)){next.style='boutique';handled=true;}
+ if(/budget-friendly|budget hotels?|affordable/i.test(text)){next.style='budget';handled=true;}
  return handled?next:null;
 }

@@ -16,3 +16,22 @@
 .header{padding-right:76px}.header h2{margin-right:0}.header p{margin:0}.header .textButton{min-height:24px}
 .close{width:40px;height:40px;cursor:pointer}.body>.title h3{font-size:24px;line-height:1.3}.body>.address{font-size:14px;margin:12px 0 0}.body h4{font-size:14px;line-height:1.5}.description,.readMore p{font-size:16px;line-height:1.7}.readMore summary,.amenityList{font-size:14px}.amenityList span{min-width:0}.amenityList svg{flex:none}.note{font-size:12px}.footer>div{min-width:0}.footer strong{font-size:24px;line-height:1.25}.footer small{font-size:12px}.footer button{min-height:44px;font-size:14px}.roomToggle{flex-wrap:wrap}.rates label{display:grid;grid-template-columns:18px minmax(0,1fr)}.ratePrice{grid-column:2;max-width:none;text-align:left}.rates p,.rates small,.ratePrice>span{font-size:13px}.rates strong{font-size:16px}
 @media(max-width:600px){.drawer{border-radius:0}.header{padding-right:70px}.footer>div{display:grid;justify-content:start}.ratePrice{margin-left:0;width:auto;display:grid}.amenityList{gap:14px 10px}.body>.title h3{font-size:22px}}
+
+/* Compact result cards: a single action row owns all spacing. */
+.card{grid-template-columns:112px minmax(0,1fr) auto;gap:14px 18px;padding:16px;align-items:start;transition:border-color .2s,box-shadow .2s}
+.card:hover{border-color:color-mix(in srgb,var(--teal) 32%,var(--line));box-shadow:0 4px 18px #081c2c06}
+.cardPhoto{width:112px;height:112px;grid-row:1 / 3;align-self:stretch;min-height:112px;transition:opacity .2s}
+.cardPhoto:hover{opacity:.92}.cardPhoto img{display:block}
+.cardCopy p{font-size:12px;margin:7px 0}.cardCopy>small{font-size:11px}.title h3{line-height:1.35}
+.cardPrice{grid-column:auto;display:grid;justify-items:end;gap:5px;padding:0;border:0;min-width:100px}.cardPrice>div{margin:0}.cardPrice>small{display:block;line-height:1.5}.cardPrice strong{font-size:22px}
+.cardActions{grid-column:2 / -1;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.cardActions button{display:inline-flex;justify-content:center;align-items:center;min-height:38px;padding:9px 14px!important;border-radius:999px;font-family:inherit;font-size:12px!important;line-height:1.3;font-weight:500;white-space:normal;text-align:center;cursor:pointer}
+.compareButton{border:1px solid transparent;background:var(--ground);color:var(--navy);transition:background .2s,border-color .2s}.compareButton:hover,.compareButton[aria-pressed=true]{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 10%,var(--white))}
+.cardActions button:focus-visible,.cardPhoto:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+@media(max-width:1100px){.card{grid-template-columns:96px minmax(0,1fr)}.cardPhoto{width:96px;height:112px;grid-row:1 / 3}.cardPrice{grid-column:2;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;gap:4px 10px}.cardPrice>small:last-child{display:none}.cardActions{grid-column:1 / -1;justify-content:flex-start}}
+@media(max-width:600px){.card{padding:14px;gap:12px}.cardPhoto{width:96px;height:120px}.title h3{font-size:15px}.cardCopy p{font-size:11px;margin:6px 0}.cardCopy>small{font-size:11px}.amenities{gap:5px;margin-top:8px}.amenities>small{font-size:10px}.cardPrice{grid-column:1 / -1;justify-content:space-between}.cardPrice strong{font-size:21px}.cardActions{padding-top:10px;gap:8px}.cardActions button{flex:1 1 auto;min-height:40px;padding:9px 11px!important;font-size:11px!important}.cardActions button:last-child{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.card,.cardPhoto,.compareButton{transition:none}}
+/* Shared modal frame owns viewport sizing; only its body scrolls. */
+.drawer{width:min(860px,100%);height:min(850px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);border-radius:22px}
+.body{overscroll-behavior:contain}.header{padding:20px 76px 18px 24px}.header h2{font-size:24px;line-height:1.3}.footer{padding:16px 24px}
+@media(max-width:600px){.drawer{height:calc(100dvh - 20px);max-height:calc(100dvh - 20px);border-radius:16px}.header{padding:18px 66px 16px 18px}.header h2{font-size:21px}.body{padding:18px}.footer{padding:14px 18px}.close{right:16px;top:16px}}
