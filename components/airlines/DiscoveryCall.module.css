@@ -36,8 +36,8 @@
 .fieldError { display: block; color: var(--slate); font-weight: 400; font-size: 13px; line-height: 1.5; margin-top: var(--s-2); }
 .error { border: 1px solid var(--teal); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); background: var(--mist); color: var(--navy); font-size: 14px; line-height: 1.5; margin-top: var(--s-5); }
 .actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--s-5); margin-top: var(--s-6); }
-.actions .submit { background: var(--cyan); color: var(--navy); gap: var(--s-2); }
-.actions .submit:hover { background: var(--ice); }
+.actions .submit { --action-fill: var(--cyan); --action-ink: var(--navy); gap: var(--s-2); }
+.dialog :is(:global(.btn-accent), :global(.btn-outline)):focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
 .actions p { color: var(--slate); font-size: 14px; line-height: 1.5; }
 .actions a { color: var(--teal); text-decoration: underline; text-underline-offset: 4px; }
 .success { padding: var(--s-6) 0; max-width: 62ch; outline: none; }

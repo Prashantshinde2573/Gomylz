@@ -226,7 +226,7 @@ mark {
   line-height: 1;
   white-space: nowrap;
   box-shadow: none;
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  transition: var(--action-transition);
 }
 
 /* Primary. On dark backgrounds: white pill. On light backgrounds: navy pill. */
@@ -286,7 +286,7 @@ mark {
 .more {
   background: transparent;
   color: var(--navy);
-  border-color: var(--line);
+  border-color: var(--action-outline-border, var(--line));
 }
 
 :is(.btn-ghost, .btn-outline, .more):is(:hover, :active, :focus-visible) {
@@ -9791,12 +9791,12 @@ main h2 {
 }
 .footer-airline-actions > a { color: var(--white); }
 .footer-airline-actions > .btn-accent {
-  background: var(--white);
-  color: var(--navy-deep);
+  --action-fill: var(--white);
+  --action-ink: var(--navy-deep);
 }
-.footer-airline-actions > .btn-accent:is(:hover, :focus-visible) {
-  background: var(--ice);
-  color: var(--navy-deep);
+.footer-airline-actions > :is(.btn-accent, .btn-outline):focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 4px;
 }
 
 .footer-airline-cta a.footer-airline-email {

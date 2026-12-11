@@ -767,7 +767,7 @@
 .heroLead{max-width:36ch;font-size:18px;line-height:1.6;margin:0;color:var(--navy);text-wrap:pretty}
 .hero .actions{justify-content:flex-start;align-items:center;flex-direction:row;gap:12px;margin-top:28px}
 .hero .actions a{font-size:14px}
-.hero .actions :global(.btn-outline){background:rgba(255,255,255,.55);border-color:rgba(11,23,41,.3);color:var(--navy);backdrop-filter:blur(8px)}
+.hero .actions :global(.btn-outline){background:rgba(255,255,255,.55);--action-outline-border:rgba(11,23,41,.3);color:var(--navy);backdrop-filter:blur(8px)}
 @media(min-width:1600px){.heroCopy,.heroBottom{margin-left:4vw}}
 @media(max-width:839px){
  .hero{min-height:740px;padding-top:70px;padding-bottom:64px;gap:22px}
@@ -870,7 +870,7 @@
   background: var(--white);
 }
 .demandSection .demandBento{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:var(--section-content-gap);align-items:stretch}
-.demandSection .demandCard,.demandSection .demandCard:first-child{grid-row:auto;min-height:0;aspect-ratio:1/1;border-radius:6px;border:0;box-shadow:none}
+.demandSection .demandCard,.demandSection .demandCard:first-child{grid-row:auto;min-height:0;aspect-ratio:1/1;border:0;box-shadow:none}
 .demandSection .demandPhoto,.demandSection .demandCard:first-child .demandPhoto,.demandSection .demandCard:nth-child(2) .demandPhoto,.demandSection .demandCard:nth-child(3) .demandPhoto{object-position:center;object-fit:cover}
 .demandSection .demandCard::after{background:linear-gradient(180deg,rgba(5,11,18,.3),rgba(5,11,18,.06) 33%,transparent 52%)}
 .demandSection .demandCard:first-child::after{background:linear-gradient(180deg,rgba(248,237,219,.72),rgba(248,237,219,.18) 30%,transparent 46%)}
