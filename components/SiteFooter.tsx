@@ -22,15 +22,18 @@ export function SiteFooter() {
                   <PromptForm variant="cta" />
                 </div>
               </section>);
-  return (<>{pathname === "/" && <FooterCollage>{bookingBanner}</FooterCollage>}<footer className={`footer${pathname === "/" ? " footer-with-collage" : ""}`}>
+  return (<>{pathname === "/" && <FooterCollage>{bookingBanner}</FooterCollage>}<footer className={`footer${isAirlines ? " footer-airlines" : pathname === "/" ? " footer-with-collage" : ""}`}>
 {isAirlines ? (<section className="footer-airline-cta" id="airline-contact" aria-labelledby="contact-title">
-                <span className="eyebrow">Pilot first. Prove the lift. Then scale.</span>
                 <h2 id="contact-title">Let’s start with<br/><em>your airline.</em></h2>
-                <p>See your airline’s AI in action. You keep the lion’s share.<br/>Mylz takes a small fee on results.</p>
+                <p>See your airline’s AI in action. Keep the lion’s share. Mylz takes a small fee on results.</p>
                 <div className="footer-airline-actions"><DiscoveryCall/><a className="btn-outline on-dark" href="#airline-experience">Explore the passenger experience <FlyIcon/></a></div>
                 <a className="footer-airline-email" href="mailto:partners@gomylz.com">partners@gomylz.com</a>
-                <p className="footer-airline-note">We’ll walk you through the layer on your own routes and scope a pilot that fits your stack.</p>
               </section>) : (pathname !== "/" ? bookingBanner : null)}
+              {isAirlines && (
+                <a className="footer-airline-brand" href="/" aria-label="Mylz home">
+                  <img src={LOGO.src} alt="Mylz" width={LOGO.width} height={LOGO.height} loading="lazy"/>
+                </a>
+              )}
               <nav aria-label="Explore Mylz">
                 <strong>Explore</strong>
                 <a href="/#stays">Stays</a>
