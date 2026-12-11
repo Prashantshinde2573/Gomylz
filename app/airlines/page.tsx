@@ -35,9 +35,9 @@ const technicalCapabilities = [
   {title:"Agent Integration",description:"Works with your own AI agents via A2A."},
 ];
 export default function AirlinesPage() {
-  return <div className={styles.page}>
-    <div className={styles.navigation}><Nav/></div>
-    <main id="airline-main">
+  return <>
+    <Nav/>
+    <main id="airline-main" className={styles.page}>
       <section className={styles.hero} aria-labelledby="airline-title">
         <div className={styles.heroCopy}>
           <h1 id="airline-title">Your airline. <em>AI-native.</em></h1>
@@ -61,32 +61,32 @@ export default function AirlinesPage() {
         <p className={styles.ownershipStatement}>Your fares, ancillaries and servicing. Your brand’s voice. The customer relationship stays with you.</p>
       </section>
 
-      <section className={styles.section} id="airline-opportunity" aria-labelledby="opportunity-title" data-air-reveal>
+      <section className={`${styles.section} ${styles.demandSection}`} id="airline-opportunity" aria-labelledby="opportunity-title" data-air-reveal>
         <div className={styles.demandHeader}>
           <div className={styles.demandIntro}>
             <span className={styles.eyebrow}>Where demand leaks today</span>
-            <h2 id="opportunity-title">Your customers start with you.<br/><span>Your search form can’t finish the job.</span></h2>
-            <p>Dates, airports, passengers—anything more nuanced has nowhere to go. Demand that began on your channel leaks out in three ways.</p>
+            <h2 id="opportunity-title">Demand slips. Bookings too.</h2>
+            <p className={styles.demandDescription}>Travellers need more than dates and airports. When search falls short, bookings leak away in three ways.</p>
           </div>
-          <a className="btn-accent" href={CONTACT}>Let’s talk partnership</a>
+          <a className="btn-outline" href={CONTACT}>Let’s talk partnership <FlyIcon/></a>
         </div>
         <div className={styles.demandBento}>
           <article className={styles.demandCard} data-air-reveal>
-            <img className={styles.demandPhoto} src="/images/airlines/demand/digital-planning.webp" width={1800} height={1200} alt="People comparing options together on a laptop" loading="lazy"/>
+            <img className={styles.demandPhoto} src="/images/airlines/demand/booking-elsewhere-editorial.webp" width={1254} height={1254} alt="Traveller checking flight options on a laptop in a sunlit airport lounge" loading="lazy"/>
             <div className={styles.demandCopy}>
               <h3>They book elsewhere.</h3>
               <p>You lose the booking, the data and the relationship.</p>
             </div>
           </article>
           <article className={styles.demandCard} data-air-reveal>
-            <img className={styles.demandPhoto} src="/images/airlines/demand/airport-terminal.webp" width={1800} height={1200} alt="Passengers walking through a spacious modern airport terminal" loading="lazy"/>
+            <img className={styles.demandPhoto} src="/images/airlines/demand/airline-call-editorial.webp" width={1254} height={1254} alt="Passenger speaking to airline support from a quiet airport lounge" loading="lazy"/>
             <div className={styles.demandCopy}>
               <h3>They call you instead.</h3>
               <p>Your most expensive channel—and higher CASK.</p>
             </div>
           </article>
           <article className={styles.demandCard} data-air-reveal>
-            <img className={styles.demandPhoto} src="/images/airlines/demand/above-clouds.webp" width={1800} height={1196} alt="Unbranded aircraft wing above clouds in warm evening light" loading="lazy"/>
+            <img className={styles.demandPhoto} src="/images/airlines/demand/empty-gate-editorial.webp" width={1254} height={1254} alt="Empty departure gate overlooking a passenger aircraft at dusk" loading="lazy"/>
             <div className={styles.demandCopy}>
               <h3>They don’t book at all.</h3>
               <p>No booking. Lost RASK on that seat.</p>
@@ -146,5 +146,5 @@ export default function AirlinesPage() {
 
 
     </main>
-  </div>;
+  </>;
 }

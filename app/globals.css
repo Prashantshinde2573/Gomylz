@@ -42,6 +42,8 @@
   --s-4: 16px;
   --s-5: 24px;
   --s-6: 32px;
+  --section-heading-gap: clamp(24px, 3vw, 40px);
+  --section-content-gap: clamp(16px, 2vw, 24px);
   --s-7: 48px;
   --s-8: 64px;
   --s-9: 96px;
@@ -12085,10 +12087,8 @@ main h2 {
   }
 }
 
-/* Shared homepage rhythm: editorial headers and media use one responsive scale. */
+/* Homepage editorial layouts. */
 .travel-home {
-  --section-heading-gap: clamp(24px, 3vw, 40px);
-  --section-content-gap: clamp(16px, 2vw, 24px);
   --landscape-media-ratio: 16 / 9;
 }
 
