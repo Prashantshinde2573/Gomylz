@@ -1,0 +1,166 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  grid-template-rows: minmax(285px, 1.1fr) minmax(250px, 1fr);
+  gap: var(--section-content-gap);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(20px, 2.4vw, 36px);
+  border: 1px solid rgb(20 35 53 / 9%);
+  border-radius: var(--r-xl);
+  background: var(--ground);
+  box-shadow: 0 12px 28px -24px rgb(20 35 53 / 42%);
+}
+.clouds { grid-area: 1 / 1 / 2 / 5; background-color: var(--mist); }
+.wing {
+  grid-area: 1 / 5 / 2 / 12;
+  background-color: var(--navy);
+  color: var(--white);
+  --scrim: linear-gradient(180deg, #0c293bea, #0d3444a3 43%, transparent 78%);
+}
+.cabin {
+  grid-area: 1 / 12 / 3 / 16;
+  background: linear-gradient(150deg, #f5ede8, #c4b9b1);
+  --scrim: linear-gradient(180deg, #f5ede8 1%, #f5ede8d9 26%, transparent 63%);
+}
+.runway { grid-area: 2 / 1 / 3 / 7; }
+.route { grid-area: 2 / 7 / 3 / 12; background: linear-gradient(145deg, var(--ground), var(--ice)); }
+
+.photo, .card::before, .routeArt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -3;
+}
+.wing .photo { object-position: center 66%; }
+.cabinWindow {
+  position: absolute;
+  right: -18%;
+  bottom: -4%;
+  width: 110%;
+  max-width: 470px;
+  aspect-ratio: 1161 / 1355;
+  z-index: -2;
+  pointer-events: none;
+}
+.cabinWindow::before {
+  content: "";
+  position: absolute;
+  inset: 13% 16% 17%;
+  border-radius: 42% / 34%;
+  background: url("/images/trending/cloudscape-light.jpg") center / cover;
+}
+.cabinWindow img { position: relative; display: block; width: 100%; height: 100%; }
+.runway .photo { object-position: center 67%; }
+.card::before {
+  content: "";
+  z-index: -1;
+  background: var(--scrim, linear-gradient(180deg, #f8faf9fa, #f8faf9df 36%, transparent 82%));
+}
+.route::before { background: linear-gradient(180deg, #f4fcfbe8, transparent 76%); }
+
+.label {
+  max-width: 26ch;
+  margin: 0;
+  color: inherit;
+  font-size: clamp(20px, 2.1vw, 32px);
+  line-height: 1.13;
+  font-weight: 600;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.label button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.label button::before { content: ""; position: absolute; inset: 0; z-index: 2; }
+.card:focus-within { outline: 2px solid var(--teal); outline-offset: 3px; }
+.arrow {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: auto;
+  right: var(--s-4);
+  bottom: var(--s-4);
+  width: 40px;
+  height: 40px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--teal);
+  background: var(--white);
+}
+.wing .arrow { color: var(--white); background: #0c293b; }
+.reveal, .arrow {
+  opacity: 0;
+  transform: translateY(var(--s-2));
+  transition: opacity .24s ease, transform .24s ease;
+}
+.card[data-visible="true"] :is(.reveal, .arrow) {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal {
+  margin-top: var(--s-3);
+  max-width: 38ch;
+  font-size: clamp(14px, 1.25vw, 17px);
+  line-height: 1.45;
+}
+.reveal strong { font-weight: 600; }
+
+.routeArt { z-index: -2; color: var(--teal); overflow: hidden; }
+.globe { position: absolute; width: 72%; height: auto; right: -14%; bottom: -58%; opacity: .28; }
+.flightPath {
+  position: absolute;
+  width: 84%;
+  height: 41%;
+  left: 7%;
+  bottom: -9%;
+  border-top: 1px dashed currentColor;
+  border-radius: 50%;
+  transform: rotate(-20deg);
+}
+.flightPath svg { position: absolute; right: 2%; top: 0; transform: translateY(-54%) rotate(-47deg); }
+.flightPath::before, .flightPath::after {
+  content: "";
+  position: absolute;
+  border: 2px solid var(--white);
+  width: 8px;
+  height: 8px;
+  background: var(--teal);
+  border-radius: 50%;
+}
+.flightPath::before { left: 19%; top: 6%; }
+.flightPath::after { left: 53%; top: -5px; }
+.clouds .flightPath { bottom: 3%; color: var(--white); }
+
+@media (max-width: 1050px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+  .card { grid-area: auto; min-height: 240px; }
+  .route { grid-column: 1 / -1; }
+  .cabinWindow { width: 68%; right: -5%; bottom: -48%; }
+  .route .globe { width: min(54%, 420px); right: 0; }
+  .route .flightPath { left: auto; right: 6%; width: min(64%, 560px); }
+}
+@media (max-width: 600px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .card { min-height: 220px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .arrow { transition: none; transform: none; }
+}

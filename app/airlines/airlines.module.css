@@ -557,56 +557,13 @@
 /* Ownership shares the homepage coverage tiles, spacing scale and text tokens. */
 
 
-/* Full-width introduction above equal editorial columns. */
-.valueHeader { margin-bottom: clamp(24px, 3.4vw, 44px); }
-.valueHeader h2 { max-width: 24ch; }
-.valueHeader > p { max-width: 64ch; margin-top: var(--s-4); color: var(--slate); font-size: 16px; line-height: 1.55; }
-.valueEditorial {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  gap: var(--s-6);
-  align-items: start;
-}
-.valueFeatured { position: relative; align-self: stretch; width: 100%; max-width: 100%; min-width: 0; padding-inline: var(--s-2); }
-.valueFeaturedImage { position: absolute; inset: 0 var(--s-2); overflow: hidden; min-height: 0; border-radius: var(--r-lg); background: var(--ground); }
-.valueFeaturedImage img { position: absolute; top: -14px; left: 0; display: block; width: 100%; height: calc(100% + 28px); max-width: 100%; object-fit: cover; object-position: 60% center; transform: translate3d(0,var(--editorial-shift,0px),0); }
-.valueFeatureList {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--s-5);
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0 var(--s-2);
-  list-style: none;
-}
-.valueFeatureItem { display: grid; grid-template-columns: 36px 20px minmax(0,1fr); align-items: start; width: 100%; max-width: 100%; min-width: 0; column-gap: var(--s-2); }
-.valueFeatureText { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.valueSequence { color: var(--navy); font-size: 30px; font-weight: 400; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.valueRule { display: block; height: 1px; background: var(--line); margin-top: 15px; }
-.valueFeatureText > span { display: block; color: var(--teal); font-size: 12px; font-weight: 500; line-height: 1.5; margin-bottom: var(--s-2); }
-.valueFeatureText h3 { color: var(--navy); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -.025em; }
-.valueFeatureText p { color: var(--slate); font-size: 15px; line-height: 1.5; margin-top: var(--s-2); }
-@media (prefers-reduced-motion: reduce) {
-  .valueFeaturedImage img { top: 0; height: 100%; transform: none; }
-}
-@media (max-width: 1050px) {
-  .valueEditorial { gap: var(--s-6); }
-  .valueFeatureItem { grid-template-columns: 32px 16px minmax(0,1fr); }
-  .valueSequence { font-size: 28px; }
-  .valueFeatureText h3 { font-size: 20px; }
-}
-@media (max-width: 1024px) {
-  .valueEditorial { grid-template-columns: minmax(0,1fr); gap: var(--s-6); }
-  .valueFeaturedImage { position: relative; inset: auto; width: 100%; aspect-ratio: 16 / 9; max-height: 360px; min-height: 0; }
-  .valueHeader > p { font-size: 15px; }
-  .valueFeatureList { gap: var(--s-5); }
-  .valueFeatureItem { grid-template-columns: 32px 16px minmax(0,1fr); }
+.valueHeader { margin-bottom: var(--section-heading-gap); }
+.valueHeader > p {
+  max-width: 76ch;
+  margin-top: var(--s-4);
+  color: var(--slate);
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 /* Airline rollout: full-bleed photography above a compact technical index. */

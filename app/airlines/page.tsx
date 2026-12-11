@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { BadgeCheck, CircleDollarSign, Globe2, Headphones, Layers3, MessageCircle, ShieldCheck, Sparkles, Ticket, TrendingUp } from "lucide-react";
+import { BadgeCheck, CircleDollarSign, Layers3, MessageCircle, ShieldCheck, Sparkles, Ticket } from "lucide-react";
 import { FlyIcon } from "@/components/Icons";
 import { HeroExperience } from "@/components/HeroExperience";
 import { Nav } from "@/components/Nav";
-import { EditorialImageMotion } from "@/components/airlines/EditorialImageMotion";
+import { BookingBenefits } from "@/components/airlines/BookingBenefits";
 import { EngineFan } from "@/components/airlines/EngineFan";
 import { AirlineMotion } from "@/components/airlines/AirlineMotion";
 import dashboard from "@/public/dashboard.png";
@@ -18,12 +18,12 @@ export const metadata: Metadata = {
   openGraph: {title:"Mylz for Airlines | Conversational commerce",description:"Your fares, your brand, your customer relationship. Explore the conversational booking layer for airlines.",url:"https://gomylz.vercel.app/airlines",images:[{url:"/images/airlines/aircraft.png",alt:"Original unbranded passenger aircraft"}]},
 };
 const bookingBenefits = [
-  {icon:Globe2,label:"Experience & ownership",title:"Own the trip from the first question.",description:"Inspire, plan and decide on your site."},
-  {icon:Sparkles,label:"Real personalisation",title:"More bookings from the same traffic.",description:"Turn first-party intent into more direct bookings."},
-  {icon:Headphones,label:"Retailing & self-servicing",title:"Richer baskets. Simpler service.",description:"Ancillaries, changes and refunds resolved in conversation."},
-  {icon:TrendingUp,label:"RASK as an obsession",title:"Lower cost of sale per seat.",description:"Direct bookings avoid indirect distribution costs."},
-  {icon:CircleDollarSign,label:"A non-air revenue stream",title:"The journey goes beyond the seat.",description:"Hotels, experiences and transfers in one order."},
-];
+  {theme:"clouds",label:"Experience & ownership",title:"Own the trip from the first question.",description:"Inspire, plan and decide on your site.",image:"/images/trending/cloudscape-light.jpg"},
+  {theme:"wing",label:"Real personalisation",title:"More bookings from the same traffic.",description:"Turn first-party intent into more direct bookings.",image:"/images/airlines/demand/above-clouds.webp"},
+  {theme:"cabin",label:"Retailing & self-servicing",title:"Richer baskets. Simpler service.",description:"Ancillaries, changes and refunds resolved in conversation."},
+  {theme:"runway",label:"RASK as an obsession",title:"Lower cost of sale per seat.",description:"Direct bookings avoid indirect distribution costs.",image:"/images/airlines/contact-runway.webp"},
+  {theme:"route",label:"A non-air revenue stream",title:"The journey goes beyond the seat.",description:"Hotels, experiences and transfers in one order."},
+] as const;
 const travelSteps = [
   {title:"Connect your inventory",description:"Connect your PSS, OMS and inventory. AI only sells what you sell.",image:"operations",width:1400,height:2100,alt:"Aircraft flight-deck instruments and operational controls"},
   {title:"Make it yours",description:"Your brand, your voice, your customer relationship.",image:"cabin",width:1400,height:1050,alt:"A premium passenger seat beside aircraft cabin windows"},
@@ -136,18 +136,7 @@ export default function AirlinesPage() {
           <h2 id="value-title">Direct demand. Richer baskets. Owned intent.</h2>
           <p>E-commerce captured clicks. AI captures intent and context. Whoever owns them owns the customer.</p>
         </header>
-        <div className={styles.valueEditorial}>
-          <div className={styles.valueFeatured}>
-            <div className={styles.valueFeaturedImage} data-editorial-image><EditorialImageMotion/><img src="/images/airlines/demand/above-clouds.webp" alt="An unbranded aircraft wing above sunlit clouds" width={1800} height={1196} loading="lazy"/></div>
-          </div>
-          <ol className={styles.valueFeatureList} aria-label="Conversational booking benefits">
-            {bookingBenefits.map(({label,title,description},index)=><li className={styles.valueFeatureItem} key={label} data-air-reveal>
-              <span className={styles.valueSequence} aria-hidden="true">{String(index+1).padStart(2,"0")}</span>
-              <span className={styles.valueRule} aria-hidden="true"/>
-              <div className={styles.valueFeatureText}><span>{label}</span><h3>{title}</h3><p>{description}</p></div>
-            </li>)}
-          </ol>
-        </div>
+        <BookingBenefits benefits={bookingBenefits}/>
       </section>
 
       <section className={styles.loyalty} aria-labelledby="loyalty-title" data-air-reveal>
