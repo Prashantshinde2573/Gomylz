@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { BadgeCheck, CircleDollarSign, Layers3, MessageCircle, ShieldCheck, Sparkles, Ticket } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, CircleDollarSign, Layers3, ListChecks, MessageCircle, Network, Plug, ShieldCheck } from "lucide-react";
 import { FlyIcon } from "@/components/Icons";
 import { HeroExperience } from "@/components/HeroExperience";
 import { Nav } from "@/components/Nav";
 import { BookingBenefits } from "@/components/airlines/BookingBenefits";
 import { EngineFan } from "@/components/airlines/EngineFan";
+import { LoyaltyStory } from "@/components/airlines/LoyaltyStory";
 import { AirlineMotion } from "@/components/airlines/AirlineMotion";
 import dashboard from "@/public/dashboard.png";
 import styles from "./airlines.module.css";
@@ -25,17 +26,39 @@ const bookingBenefits = [
   {theme:"route",label:"A non-air revenue stream",title:"The journey goes beyond the seat.",description:"Hotels, experiences and transfers in one order."},
 ] as const;
 const travelSteps = [
-  {title:"Connect your inventory",description:"Connect your PSS, OMS and inventory. AI only sells what you sell.",image:"operations",width:1400,height:2100,alt:"Aircraft flight-deck instruments and operational controls"},
-  {title:"Make it yours",description:"Your brand, your voice, your customer relationship.",image:"cabin",width:1400,height:1050,alt:"A premium passenger seat beside aircraft cabin windows"},
-  {title:"Launch everywhere",description:"Your app, website and the AI assistants your customers already use.",image:"book",width:1200,height:800,alt:"A traveller using a digital device while waiting at the airport"},
+  {
+    title: "Connect your inventory",
+    description: "Connect your PSS, OMS and inventory. AI only sells what you sell.",
+    image: "/images/airlines/journey/inventory-cockpit.webp",
+    width: 1200,
+    height: 800,
+    alt: "Aircraft flight-deck instruments and operational controls",
+  },
+  {
+    title: "Make it yours",
+    description: "Your brand, your voice, your customer relationship.",
+    image: "/images/airlines/journey/personalised-cabin.webp",
+    width: 1200,
+    height: 800,
+    alt: "A passenger seated in a business-class pod by the window",
+  },
+  {
+    title: "Launch everywhere",
+    description: "Your app, website and the AI assistants your customers already use.",
+    image: "/images/airlines/journey/omnichannel-terminal.webp",
+    width: 1200,
+    height: 751,
+    alt: "A traveller holding a digital boarding pass in a terminal overlooking an aircraft",
+  },
 ];
 const technicalCapabilities = [
-  {title:"Conversational AI",description:"Understands passenger intent in natural language."},
-  {title:"RAG & Business Rules",description:"Live fares, availability and your pricing logic."},
-  {title:"NDC & APIs",description:"Connects directly to your existing PSS."},
-  {title:"Guardrails",description:"Verified data, automatic fallback and cost protection."},
-  {title:"Agent Integration",description:"Works with your own AI agents via A2A."},
+  { icon: MessageCircle, title: "Conversational AI", description: "Understands passenger intent in natural language." },
+  { icon: ListChecks, title: "RAG & Business Rules", description: "Live fares, availability and your pricing logic." },
+  { icon: Plug, title: "NDC & APIs", description: "Connects directly to your existing PSS." },
+  { icon: ShieldCheck, title: "Guardrails", description: "Verified data, automatic fallback and cost protection." },
+  { icon: Network, title: "Agent Integration", description: "Works with your own AI agents via A2A." },
 ];
+
 export default function AirlinesPage() {
   return <>
     <Nav/>
@@ -139,24 +162,46 @@ export default function AirlinesPage() {
         <BookingBenefits benefits={bookingBenefits}/>
       </section>
 
-      <section className={styles.loyalty} aria-labelledby="loyalty-title" data-air-reveal>
-        <div className={styles.loyaltyCopy}><span className={styles.eyebrow}>Loyalty reimagined</span><h2 id="loyalty-title">From air miles to a<br/><em>customer operating system.</em><sup>™</sup></h2><p>Your loyalty programme can be worth more than the airline itself. Mylz turns it into a lifestyle: members earn on everyday spend, and the seat becomes one product in a portfolio AI tailors to each member.</p><div className={styles.loyaltyOutcomes}><span>Higher spend</span><span>Higher yield</span><span>More members</span></div></div>
-        <div className={styles.loyaltyVisual} aria-label="Illustrative airline loyalty card"><div className={styles.loyaltyCard}><div><span>Your airline</span><Sparkles size={23}/></div><small>MEMBER EXPERIENCE</small><strong>More than<br/>the journey.</strong><div><span>42,180 <small>points</small></span><span>Silver</span></div></div><div className={styles.loyaltyOffer}><span><Ticket size={20}/></span><div><strong>Your next upgrade, your way.</strong><p>Points. Cash. Or a little of both.</p></div></div><small className={styles.visualNote}>Illustrative member experience</small></div>
-      </section>
+      <LoyaltyStory/>
 
-      <section className={styles.section} id="airline-how" aria-labelledby="how-title" data-air-reveal>
-        <div className={styles.howHeader}><span className={styles.eyebrow}>How it works</span><h2 id="how-title">Go live in your channels in 8 to 12 weeks.</h2></div>
+      <section className={styles.section} id="airline-how" aria-labelledby="how-title">
+        <header className={styles.howHeader}>
+          <span className={styles.eyebrow}>How it works</span>
+          <h2 id="how-title">Go live in your channels in 8 to 12 weeks.</h2>
+          <p>Bring your inventory, brand and booking channels together in three steps.</p>
+        </header>
         <div className={styles.howCards}>
-          {travelSteps.map(({title,description,image,width,height,alt},index)=><article className={styles.howCard} key={title} data-air-reveal>
-            <img className={styles.howBackground} src={`/images/airlines/journey/${image}.webp`} alt={alt} width={width} height={height} loading="lazy"/>
-            <div className={styles.howCopy}><span className={styles.howStep}>{String(index+1).padStart(2,"0")}</span><h3>{title}</h3><p>{description}</p></div>
-          </article>)}
+          {travelSteps.map(({ title, description, image, width, height, alt }, index) => (
+            <article className={styles.howCard} key={title} data-air-reveal>
+              <div className={styles.howScene}>
+                <img src={image} alt={alt} width={width} height={height} loading="lazy" decoding="async"/>
+              </div>
+              <div className={styles.howCopy}>
+                <span className={styles.howStep} aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                  <ArrowUpRight size={17}/>
+                </span>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+            </article>
+          ))}
         </div>
-        <div className={styles.howTechnical}>
-          <h3>Under the hood</h3>
-          <div className={styles.howCapabilities}>{technicalCapabilities.map(({title,description})=><article key={title}><h4>{title}</h4><p>{description}</p></article>)}</div>
-          <p className={styles.howClosing}>The challenge is integration and orchestration — not model complexity.</p>
-        </div>
+        <section className={styles.howTechnical} aria-labelledby="airline-technical-title">
+          <h3 id="airline-technical-title">Under the hood</h3>
+          <ol className={styles.howCapabilities} role="list">
+            {technicalCapabilities.map(({ icon: Icon, title, description }, index) => (
+              <li key={title} data-air-reveal>
+                <div className={styles.howCapabilityMarker} aria-hidden="true">
+                  <Icon size={21} strokeWidth={1.6}/>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                </div>
+                <h4>{title}</h4>
+                <p>{description}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </section>
 
 
