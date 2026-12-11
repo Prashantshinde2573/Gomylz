@@ -3,11 +3,22 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { HeroMedia } from "./HeroMedia";
 
-const clamp = (value: number) => Math.max(0, Math.min(1, value));
-const smooth = (value: number) => value * value * (3 - 2 * value);
+import { applyHeroScroll, clampProgress as clamp, smoothProgress as smooth } from "@/lib/hero-scroll";
 
 /** A single pinned hero viewport; only its video filter and foreground layers animate. */
-export function HeroExperience({ children, stats }: { children: ReactNode; stats: ReactNode }) {
+export function HeroExperience({
+  children, stats, media, className, viewportClassName,
+  label = "Plan and book with Mylz",
+  heading = "Flights, stays and unforgettable experiences. All in one conversation.",
+}: {
+  children: ReactNode;
+  stats: ReactNode;
+  media?: ReactNode;
+  className?: string;
+  viewportClassName?: string;
+  label?: string;
+  heading?: string;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLElement>(null);
   const original = useRef<HTMLDivElement>(null);
@@ -50,15 +61,8 @@ export function HeroExperience({ children, stats }: { children: ReactNode; stats
     const draw = () => {
       frame = 0;
       const progress = clamp((scrollY - start) / height);
-      const mobile = innerWidth <= 600;
-      const blur = reduced.matches ? 0 : smooth(clamp((progress - .03) / .49));
-      container.style.setProperty("--hero-scroll-blur", `${blur * (mobile ? 10 : 18)}px`);
-      container.style.setProperty("--hero-scroll-dim", String(blur * .62));
-      container.style.setProperty("--hero-copy-opacity", String(reduced.matches ? 1 : 1 - smooth(clamp((progress - .03) / .25))));
+      const heading = applyHeroScroll(container, progress, reduced.matches);
       if (reduced.matches) { cancelAnimationFrame(counterFrame); finishCounters(); }
-      const heading = reduced.matches ? 1 : smooth(clamp((progress - .3) / .24));
-      container.style.setProperty("--stats-heading-opacity", String(heading));
-      container.style.setProperty("--stats-heading-y", `${(1 - heading) * 26}px`);
       container.style.setProperty("--stats-heading-center-y", `${reduced.matches ? 0 : headingCenter * (1 - smooth(clamp((progress - .54) / .18)))}px`);
       groups.forEach((group, index) => {
         const bounds = group.getBoundingClientRect();
@@ -98,13 +102,13 @@ export function HeroExperience({ children, stats }: { children: ReactNode; stats
     };
   }, []);
 
-  return <div className="hero-stats-experience" ref={root}>
-    <section className="hero hero-stats-pinned" ref={hero} aria-label="Plan and book with Mylz">
-      <HeroMedia />
+  return <div className={["hero-stats-experience", className].filter(Boolean).join(" ")} ref={root}>
+    <section className={["hero-stats-pinned", viewportClassName ?? "hero"].join(" ")} ref={hero} aria-label={label}>
+      {media ?? <HeroMedia />}
       <div className="hero-original-content" ref={original}>{children}</div>
       <div className="journey-stats" ref={story} aria-hidden="true">
         <div className="journey-stats-content">
-          <h2 id="journey-stats-heading">Flights, stays and unforgettable experiences. All in one conversation.</h2>
+          <h2 id="journey-stats-heading">{heading}</h2>
           {stats}
         </div>
       </div>

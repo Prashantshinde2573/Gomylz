@@ -1,20 +1,39 @@
 "use client";
-import {useEffect} from "react";
+
+import { useEffect } from "react";
 
 export function AirlineMotion() {
-  useEffect(()=>{
-    const root=document.getElementById("airline-main");
-    const aircraft=root?.querySelector<HTMLElement>("[data-aircraft]");
-    const media=window.matchMedia("(prefers-reduced-motion: reduce)");
-    if(!root)return;
-    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.setAttribute("data-air-visible","true");observer.unobserve(entry.target);}}),{threshold:.08});
-    root.querySelectorAll<HTMLElement>("[data-air-reveal]").forEach(el=>{if(!media.matches){el.setAttribute("data-air-ready","true");observer.observe(el);}});
-    let frame=0;
-    function update(){frame=0;if(aircraft&&!media.matches){const y=Math.min(window.scrollY,650);const mobile=window.matchMedia("(max-width: 580px)").matches;aircraft.style.setProperty("--air-shift",`${y*(mobile ? .02 : .045)}px`);root?.style.setProperty("--sky-shift",`${-y*.018}px`);}}
-    function schedule(){if(!frame)frame=requestAnimationFrame(update);}
-    function preference(){if(media.matches){root?.querySelectorAll("[data-air-reveal]").forEach(el=>el.setAttribute("data-air-visible","true"));aircraft?.style.setProperty("--air-shift","0px");root?.style.setProperty("--sky-shift","0px");}else schedule();}
-    window.addEventListener("scroll",schedule,{passive:true});media.addEventListener("change",preference);schedule();
-    return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener("scroll",schedule);media.removeEventListener("change",preference);};
-  },[]);
+  useEffect(() => {
+    const root = document.getElementById("airline-main");
+    if (!root) return;
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const reveals = root.querySelectorAll<HTMLElement>("[data-air-reveal]");
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(({ isIntersecting, target }) => {
+        if (!isIntersecting) return;
+        target.setAttribute("data-air-visible", "true");
+        observer.unobserve(target);
+      });
+    }, { threshold: .08 });
+
+    const preference = () => {
+      reveals.forEach(element => {
+        if (reduced.matches) element.setAttribute("data-air-visible", "true");
+        else if (!element.hasAttribute("data-air-visible")) {
+          element.setAttribute("data-air-ready", "true");
+          observer.observe(element);
+        }
+      });
+    };
+    preference();
+    reduced.addEventListener("change", preference);
+
+    return () => {
+      observer.disconnect();
+      reduced.removeEventListener("change", preference);
+    };
+  }, []);
+
   return null;
 }

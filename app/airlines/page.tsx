@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { BadgeCheck, CircleDollarSign, Globe2, Headphones, Layers3, MessageCircle, ShieldCheck, Sparkles, Ticket, TrendingUp } from "lucide-react";
 import { FlyIcon } from "@/components/Icons";
+import { HeroExperience } from "@/components/HeroExperience";
 import { Nav } from "@/components/Nav";
 import { EditorialImageMotion } from "@/components/airlines/EditorialImageMotion";
 import { EngineFan } from "@/components/airlines/EngineFan";
 import { AirlineMotion } from "@/components/airlines/AirlineMotion";
-import { AirlineExperience } from "@/components/airlines/AirlineExperience";
+import dashboard from "@/public/dashboard.png";
 import styles from "./airlines.module.css";
 
 const CONTACT = "mailto:partners@gomylz.com?subject=Airline%20partnership%20%E2%80%94%2030-minute%20discovery%20call";
@@ -38,28 +40,43 @@ export default function AirlinesPage() {
   return <>
     <Nav/>
     <main id="airline-main" className={styles.page}>
-      <section className={styles.hero} aria-labelledby="airline-title">
-        <div className={styles.heroCopy}>
-          <h1 id="airline-title">Your airline. <em>AI-native.</em></h1>
+      <HeroExperience
+        className={styles.heroSequence}
+        viewportClassName={styles.hero}
+        label="Mylz for airlines"
+        heading="Your fares, ancillaries and servicing. Your brand’s voice. The customer relationship stays with you."
+        media={
+          <div className={styles.heroVisual} aria-hidden="true">
+            <img className={styles.heroPhoto} src="/images/airlines/hero-engine.webp" width={1672} height={941} alt="" fetchPriority="high"/>
+            <EngineFan/>
+          </div>
+        }
+        stats={
+          <ul className="journey-stats-grid" aria-label="Your airline, your ownership">
+            {[
+              { icon: BadgeCheck, label: "brand" },
+              { icon: Layers3, label: "channels" },
+              { icon: ShieldCheck, label: "customer relationship" },
+            ].map(({ icon: Icon, label }) => (
+              <li className="journey-stat-group" key={label}>
+                <span className="stat-icon" aria-hidden="true"><Icon strokeWidth={1.8}/></span>
+                <div className="stat-copy"><span>Your <b>{label}</b></span></div>
+              </li>
+            ))}
+          </ul>
+        }
+      >
+        <div className={styles.heroForeground}>
+          <div className={styles.heroCopy}>
+            <h1 id="airline-title">Your airline. <em>AI-native.</em></h1>
+          </div>
+          <div className={styles.heroBottom}>
+            <p className={styles.heroLead}>The AI-native conversational booking layer<span className={styles.tm}>™</span> that lives inside your app and website.</p>
+            <div className={styles.actions}><a className="btn-accent" href={CONTACT}>Let’s talk partnership</a><a className="btn-outline" href="#airline-experience">Take the passenger’s seat <FlyIcon/></a></div>
+          </div>
         </div>
-        <div className={styles.heroVisual} aria-hidden="true">
-          <img className={styles.heroPhoto} src="/images/airlines/hero-engine.webp" width={1672} height={941} alt="" fetchPriority="high"/>
-          <EngineFan/>
-        </div>
-        <AirlineMotion/>
-        <div className={styles.heroBottom}>
-          <p className={styles.heroLead}>The AI-native conversational booking layer<span className={styles.tm}>™</span> that lives inside your app and website.</p>
-          <div className={styles.actions}><a className="btn-accent" href={CONTACT}>Let’s talk partnership</a><a className="btn-outline" href="#airline-experience">Take the passenger’s seat <FlyIcon/></a></div>
-        </div>
-      </section>
-      <section className={styles.ownershipSection} aria-label="Your airline, your ownership">
-        <ul className={styles.ownershipStrip}>
-          <li><span className={styles.ownershipIcon}><BadgeCheck size={25} strokeWidth={1.8} aria-hidden="true"/></span><div><span>Your</span><strong>brand</strong></div></li>
-          <li><span className={styles.ownershipIcon}><Layers3 size={25} strokeWidth={1.8} aria-hidden="true"/></span><div><span>Your</span><strong>channels</strong></div></li>
-          <li><span className={styles.ownershipIcon}><ShieldCheck size={25} strokeWidth={1.8} aria-hidden="true"/></span><div><span>Your</span><strong>customer relationship</strong></div></li>
-        </ul>
-        <p className={styles.ownershipStatement}>Your fares, ancillaries and servicing. Your brand’s voice. The customer relationship stays with you.</p>
-      </section>
+      </HeroExperience>
+      <AirlineMotion/>
 
       <section className={`${styles.section} ${styles.demandSection}`} id="airline-opportunity" aria-labelledby="opportunity-title" data-air-reveal>
         <div className={styles.demandHeader}>
@@ -96,11 +113,20 @@ export default function AirlinesPage() {
       </section>
 
       <section className={`${styles.section} ${styles.experienceSection}`} id="airline-experience" aria-labelledby="experience-title" data-air-reveal>
-        <div className={styles.channelIntro}>
-          <div><span className={styles.eyebrow}>Your channel, AI-native</span><h2 id="experience-title">Search, retailing and servicing in one conversational layer</h2></div>
-          <div><p>This is the cornerstone of an <strong>AI-native</strong> airline: the layer every other digital investment plugs into.</p><p>Conventional search stays one tap away for anyone who prefers it.</p></div>
-        </div>
-        <AirlineExperience/>
+        <header className={styles.channelIntro}>
+          <span className={styles.eyebrow}>Your channel, AI-native</span>
+          <h2 id="experience-title">Search, retailing and servicing in one conversational layer</h2>
+          <div className={styles.channelDescription}>
+            <p>This is the cornerstone of an <strong>AI-native</strong> airline: the layer every other digital investment plugs into.</p>
+            <p>Conventional search stays one tap away for anyone who prefers it.</p>
+          </div>
+        </header>
+        <Image
+          className={styles.dashboardPreview}
+          src={dashboard}
+          alt="Airline booking dashboard showing AI and traditional booking options, a trip request field, and example requests for booking and servicing."
+          sizes="(max-width: 1000px) 100vw, 960px"
+        />
         <div className={styles.experienceFoot}><span><ShieldCheck size={17}/> Your PSS inventory</span><span><CircleDollarSign size={17}/> Payment on your rails</span><span><MessageCircle size={17}/> Your brand’s voice</span></div>
       </section>
 

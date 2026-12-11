@@ -11795,7 +11795,7 @@ main h2 {
   text-align: center
 }
 
-.travel-home .journey-stats h2 {
+.hero-stats-experience .journey-stats h2 {
   max-width: 1160px;
   margin: 0 auto;
   color: #f6f5ef;
@@ -11894,7 +11894,7 @@ main h2 {
     padding-inline: 28px
   }
 
-  .travel-home .journey-stats h2 {
+  .hero-stats-experience .journey-stats h2 {
     font-size: clamp(42px, 5.6vw, 58px)
   }
 
@@ -11948,7 +11948,7 @@ main h2 {
     padding: 64px 24px
   }
 
-  .travel-home .journey-stats h2 {
+  .hero-stats-experience .journey-stats h2 {
     font-size: clamp(32px, 8.5vw, 44px);
     line-height: 1.15
   }
@@ -12035,7 +12035,7 @@ main h2 {
     background: #070b10
   }
 
-  .travel-home .journey-stats h2,
+  .hero-stats-experience .journey-stats h2,
   .journey-stat-group {
     opacity: 1;
     transform: none
@@ -12063,7 +12063,7 @@ main h2 {
     padding: 24px
   }
 
-  .travel-home .journey-stats h2 {
+  .hero-stats-experience .journey-stats h2 {
     font-size: 29px
   }
 
