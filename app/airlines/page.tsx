@@ -3,6 +3,7 @@ import { BadgeCheck, CircleDollarSign, Globe2, Headphones, Layers3, MessageCircl
 import { FlyIcon } from "@/components/Icons";
 import { Nav } from "@/components/Nav";
 import { EditorialImageMotion } from "@/components/airlines/EditorialImageMotion";
+import { EngineFan } from "@/components/airlines/EngineFan";
 import { AirlineMotion } from "@/components/airlines/AirlineMotion";
 import { AirlineExperience } from "@/components/airlines/AirlineExperience";
 import styles from "./airlines.module.css";
@@ -41,11 +42,11 @@ export default function AirlinesPage() {
         <div className={styles.heroCopy}>
           <h1 id="airline-title">Your airline. <em>AI-native.</em></h1>
         </div>
-        <div className={styles.flightScene} aria-label="Original front-facing passenger aircraft above a natural cloudscape">
-          <div className={styles.skyWindow} aria-hidden="true"><img src="/images/airlines/sky.webp" alt="" width={2000} height={3000} className={styles.skyPhoto} fetchPriority="high"/><div className={styles.skyTint}/></div>
-          <div className={styles.aircraftParallax} data-aircraft><div className={styles.aircraftApproach}><div className={styles.aircraftFloat}><img src="/images/airlines/aircraft-front.png" width={1536} height={1024} alt="Front view of an original unbranded passenger jet, with both wings extending beyond the rounded sky scene" fetchPriority="high" className={styles.aircraft}/></div></div></div>
-          <AirlineMotion/>
+        <div className={styles.heroVisual} aria-hidden="true">
+          <img className={styles.heroPhoto} src="/images/airlines/hero-engine.webp" width={1672} height={941} alt="" fetchPriority="high"/>
+          <EngineFan/>
         </div>
+        <AirlineMotion/>
         <div className={styles.heroBottom}>
           <p className={styles.heroLead}>The AI-native conversational booking layer<span className={styles.tm}>™</span> that lives inside your app and website.</p>
           <div className={styles.actions}><a className="btn-accent" href={CONTACT}>Let’s talk partnership</a><a className="btn-outline" href="#airline-experience">Take the passenger’s seat <FlyIcon/></a></div>
