@@ -5,7 +5,7 @@ import { BookingJourney } from "@/components/BookingJourney";
 import { HeroExperience } from "@/components/HeroExperience";
 import { Nav } from "@/components/Nav";
 import {
-  FlyIcon, BedIcon, PlaneIcon, PlusIcon, TicketIcon,
+  FlyIcon, BedIcon, PlaneIcon, PlusIcon,
 } from "@/components/Icons";
 import { SectionMotion } from "@/components/SectionMotion";
 import { SearchPanel } from "@/components/SearchPanel";
@@ -48,10 +48,6 @@ export default function HomePage() {
             <li className="journey-stat-group">
               <span className="stat-icon" aria-hidden="true"><BedIcon size={28}/></span>
               <div className="stat-copy"><strong aria-label="1M+"><span aria-hidden="true" data-count-target="1000000" data-count-scale="1000000" data-count-decimals="2" data-count-suffix="M+" data-count-final="1M+">1M+</span></strong><span>Stays</span></div>
-            </li>
-            <li className="journey-stat-group">
-              <span className="stat-icon" aria-hidden="true"><TicketIcon size={28}/></span>
-              <div className="stat-copy"><strong>IATA</strong><span>TIDS 96192412</span></div>
             </li>
           </ul>
         }>
