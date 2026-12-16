@@ -10,7 +10,7 @@ import { LOGO } from "@/lib/assets";
 export function SiteFooter() {
   const pathname = usePathname();
   const isAirlines = pathname === "/airlines";
-  if (pathname.startsWith("/chat")) return null;
+  if (pathname.startsWith("/chat") || pathname === "/admin/analytics") return null;
   const bookingBanner = (<section className="footer-banner" id="start" aria-labelledby="start-title">
                 <div className="footer-pitch">
                   <a href="/" aria-label="Mylz home"><img className="footer-logo" src={LOGO.src} alt="mylz" width={LOGO.width} height={LOGO.height} loading="lazy" /></a>

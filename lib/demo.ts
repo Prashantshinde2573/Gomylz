@@ -4,6 +4,7 @@
 
 import { CITIES, type City, type PlaceRef, cityForPlace, cityRef } from "./airports";
 import { addDays, fmtClock, fmtShort, nightsBetween, parseDayMonth } from "./dates";
+import { travelBudget } from "./travel-budget";
 
 export type Cabin = "Economy" | "Premium Economy" | "Business" | "First";
 export const CABINS: Cabin[] = ["Economy", "Premium Economy", "Business", "First"];
@@ -388,33 +389,33 @@ export function trendingTrips(originCode: string, todayISO: string): Idea[] {
     .map((c, i) => makeIdea(origin, cityForPlace(c)!, out, [3, 3, 5, 4, 7, 5][i]));
 }
 
-function ideasFor(prompt: string, originCode: string, todayISO: string, rate: number): { reply: string; ideas: Idea[] } {
+export function discoverTrips(prompt: string, originCode: string, todayISO: string, rate: number, departure?: string): { ok: false; reply: string; ideas: Idea[] } {
   const lower = prompt.toLowerCase();
   const origin = cityForPlace(originCode) ?? CITIES[0];
   const theme = THEMES.find((t) => t.test.test(lower));
-  const out = nextFriday(todayISO);
+  const out = departure ?? nextFriday(todayISO);
   const codes = theme?.codes ?? ["LIS", "ROM", "DXB", "IST", "BCN"];
   let ideas = codes.filter((c) => c !== origin.code).map((c) => makeIdea(origin, cityForPlace(c)!, out, theme?.nights ?? 3));
 
-  const budget = lower.match(/(?:under|below|less than|max(?:imum)?)\s*[^\d]{0,3}(\d[\d,]*)/);
-  if (budget) {
-    const limit = parseInt(budget[1].replace(/,/g, ""), 10) / rate;
-    const all = CITIES.filter((c) => c.code !== origin.code).map((c) => makeIdea(origin, c, out, 3));
+  const limit = travelBudget(prompt, rate);
+  if (limit !== undefined) {
+    const all = theme ? ideas : CITIES.filter((c) => c.code !== origin.code).map((c) => makeIdea(origin, c, out, 3));
     const within = all.filter((i) => i.fromGBP <= limit).sort((a, b) => a.fromGBP - b.fromGBP).slice(0, 5);
     ideas = within.length > 0 ? within : all.sort((a, b) => a.fromGBP - b.fromGBP).slice(0, 3);
     return {
-      reply: within.length > 0 ? `Return flights from ${origin.city} within that budget:` : `Nothing from ${origin.city} fits that budget in this demo. The cheapest returns are:`,
+      ok: false,
+      reply: within.length > 0 ? `These ideas from ${origin.city} fit your budget based on sample return fares for one traveller.` : `No sample return fares from ${origin.city} fit that budget. Here are the closest alternatives, above budget.`,
       ideas,
     };
   }
   ideas.sort((a, b) => a.fromGBP - b.fromGBP);
-  return { reply: `Here are ${theme?.label ?? "some ideas"} from ${origin.city}, with return fares for ${fmtShort(out)}. Tap one to plan it.`, ideas };
+  return { ok: false, reply: `Here are ${theme?.label ?? "some ideas"} from ${origin.city}, with sample return fares for one traveller departing ${fmtShort(out)}. Tap a destination to plan it.`, ideas };
 }
 
 export function runSearch(prompt: string, query: TripQuery | null, todayISO: string, originCode = "LON", rate = 1): SearchResult {
   const q = query ?? parsePrompt(prompt, todayISO, originCode);
   // No destination named: answer with priced ideas instead of a question.
-  if (!q) return { ok: false, ...ideasFor(prompt, originCode, todayISO, rate) };
+  if (!q) return discoverTrips(prompt, originCode, todayISO, rate);
   const dest = cityForPlace(q.onward?.to.code ?? q.to.code)!;
   return {
     ok: true,
@@ -429,8 +430,15 @@ export function runSearch(prompt: string, query: TripQuery | null, todayISO: str
 
 export type FollowUp = { handled: boolean; reply: string; flights: Flight[] };
 
+export function preferredAirline(text: string): string | undefined {
+  const sample = AIRLINES.find(({ name }) => new RegExp(`\\b${name}\\b`, "i").test(text));
+  if (sample) return sample.name;
+  const known = text.match(/\b(?:Emirates|Qatar Airways|British Airways|Air India(?: Express)?|IndiGo|Lufthansa|Etihad(?: Airways)?|Singapore Airlines|Turkish Airlines|Air France|Cathay Pacific|Virgin Atlantic|easyJet|Ryanair|Delta|United Airlines|American Airlines|Qantas|KLM)\b/i);
+  return known?.[0] ?? text.match(/\b(?:airline(?: preference)?\s*[:=]|fly(?:ing)? (?:with|on))\s*([\w -]+?)(?=\s+(?:only|please|from|to|on|for|under|in|if)\b|[,.!?]|$)/i)?.[1]?.trim();
+}
+
 /** `rate` converts the visitor's displayed currency back to GBP for "under 125". */
-export function applyFollowUp(text: string, all: Flight[], current: Flight[], rate: number): FollowUp {
+export function applyFollowUp(text: string, all: Flight[], current: Flight[], rate: number, strict = false): FollowUp {
   const t = text.toLowerCase();
   if (/\b(all flights|show all|reset|clear)\b/.test(t)) {
     return { handled: true, reply: `Showing all ${all.length} flights again.`, flights: all };
@@ -438,21 +446,20 @@ export function applyFollowUp(text: string, all: Flight[], current: Flight[], ra
 
   let list = current;
   const notes: string[] = [];
-  const under = t.match(/(?:under|below|less than|max(?:imum)?)\s*[^\d]{0,3}(\d[\d,]*)/);
-  if (under) {
-    const limit = parseInt(under[1].replace(/,/g, ""), 10) / rate;
+  const limit = /\b(?:per night|nightly|hotel budget)\b/i.test(text) ? undefined : travelBudget(text, rate);
+  if (limit !== undefined) {
     list = list.filter((f) => f.priceGBP <= limit);
     notes.push("within your budget");
   }
-  if (/\bevening\b|\bnight\b/.test(t)) { list = list.filter((f) => f.depMin >= 17 * 60); notes.push("evening departures"); }
+  if (/\bevening\b|\b(?:at night|night departures?|night flights?)\b/.test(t)) { list = list.filter((f) => f.depMin >= 17 * 60); notes.push("evening departures"); }
   if (/\bmorning\b/.test(t)) { list = list.filter((f) => f.depMin < 12 * 60); notes.push("morning departures"); }
   if (/\bafternoon\b/.test(t)) { list = list.filter((f) => f.depMin >= 12 * 60 && f.depMin < 17 * 60); notes.push("afternoon departures"); }
-  if (/\bdirect\b|\bnon-?stop\b/.test(t)) { list = list.filter((f) => f.stops === 0); notes.push("direct only"); }
+  if (/\bdirect\b|\bnon[ -]?stop\b/.test(t)) { list = list.filter((f) => f.stops === 0 && (!f.onward || f.onward.stops === 0)); notes.push("direct only"); }
   if (/\b(checked )?bags?\b|\bluggage\b/.test(t)) { list = list.filter((f) => f.checked > 0); notes.push("checked bag included"); }
   if (/\brefund/.test(t)) { list = list.filter((f) => f.refundable); notes.push("refundable"); }
-  const airline = AIRLINES.find((a) => t.includes(a.name.toLowerCase()));
-  if (airline) { list = list.filter((f) => f.airline === airline.name); notes.push(`${airline.name} only`); }
-  if (/\bcheap/.test(t)) { list = [...list].sort((a, b) => a.priceGBP - b.priceGBP); notes.push("cheapest first"); }
+  const airline = preferredAirline(text);
+  if (airline) { list = list.filter((f) => f.airline.toLowerCase() === airline.toLowerCase()); notes.push(`${airline} only`); }
+  if (/\bcheap|\b(?:lower price|less expensive|more affordable)\b/.test(t)) { list = [...list].sort((a, b) => a.priceGBP - b.priceGBP); notes.push("cheapest first"); }
   if (/\bfast|\bquick|\bshort/.test(t)) { list = [...list].sort((a, b) => a.durationMin - b.durationMin); notes.push("fastest first"); }
 
   if (notes.length === 0) {
@@ -463,7 +470,8 @@ export function applyFollowUp(text: string, all: Flight[], current: Flight[], ra
     };
   }
   if (list.length === 0) {
+    if (strict) return { handled: true, reply: `No sample flights match these preferences (${notes.join(", ")}). Try changing a preference or showing all flights.`, flights: [] };
     return { handled: true, reply: `No flights match ${notes.join(", ")}. I kept the previous list. Say “show all” to start over.`, flights: current };
   }
-  return { handled: true, reply: `${list.length} ${list.length === 1 ? "flight" : "flights"}: ${notes.join(", ")}.`, flights: list };
+  return { handled: true, reply: `${list.length} sample ${list.length === 1 ? "flight" : "flights"} · ${notes.join(", ")}.`, flights: list };
 }

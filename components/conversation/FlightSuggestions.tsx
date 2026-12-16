@@ -1,8 +1,8 @@
 import {addDays,toISO} from '@/lib/dates';
-import {flightQuestion,type FlightDraft} from '@/lib/flight-intake';
+import {conversationFlightQuestion,type FlightDraft} from '@/lib/flight-intake';
 import {ReplyChips,type ReplyChoice} from './ReplyChips';
 export function FlightSuggestions({draft,onReply}:{draft:FlightDraft;onReply:(text:string)=>void}){
- const step=flightQuestion(draft,true)?.step;
+ const step=conversationFlightQuestion(draft)?.step;
  const today=toISO(new Date());
  const choices:ReplyChoice[]=step==='origin'?['Mumbai','Delhi','London'].map(label=>({label,prompt:`From ${label}`})):
  step==='destination'?['Dubai','London','Singapore'].filter(city=>!draft.from?.label.includes(city)).map(label=>({label,prompt:`To ${label}`})):

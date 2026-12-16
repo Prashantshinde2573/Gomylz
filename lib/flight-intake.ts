@@ -7,13 +7,15 @@ export type FlightDraft = {
   kind: 'flight'|'trip'; from?:PlaceRef; to?:PlaceRef; tripType?:'one-way'|'return';
   date?:string; returnDate?:string; adults?:number; children?:number; cabin:Cabin; cabinConfirmed?:boolean;
   duration?:number; error?:string; prompt?:string; onward?:TripQuery['onward'];
+  awaiting?:FlightStep;
+  stayRequest?:string;
 };
 const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen'];
 const normalize=(text:string)=>text.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen)\b/gi,w=>String(words.indexOf(w.toLowerCase())));
 const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** Resolve entities in mention order, not in catalog order. */
-function place(text:string,exclude?:string):PlaceRef|undefined {
+export function flightPlace(text:string,exclude?:string):PlaceRef|undefined {
   const mentions:{index:number;length:number;ref:PlaceRef}[]=[];
   for(const c of CITIES) {
     if(c.code===exclude)continue;
@@ -25,6 +27,7 @@ function place(text:string,exclude?:string):PlaceRef|undefined {
   }
   return mentions.sort((a,b)=>a.index-b.index||b.length-a.length)[0]?.ref;
 }
+const place=flightPlace;
 
 function valid(date:string):boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(`${date}T12:00:00Z`).toISOString().slice(0,10)===date;
@@ -39,6 +42,13 @@ export function flightQuestion(s:FlightDraft,requireCabin=false):{step:FlightSte
   if(!s.adults)return {step:'travellers',text:s.error??'How many adults and children are travelling?'};
   if(requireCabin&&!s.cabinConfirmed)return {step:'cabin',text:'Which cabin would you prefer?'};
   return s.error?{step:'departure',text:s.error}:null;
+}
+export function conversationFlightQuestion(s: FlightDraft): ReturnType<typeof flightQuestion> {
+  if (!s.to) return { step: 'destination', text: 'Where would you like to fly?' };
+  if (s.awaiting === 'return' && !s.returnDate) return { step: 'return', text: s.error ?? 'What’s your new return date?' };
+  if (!s.date) return { step: 'departure', text: s.error ?? `When would you like to fly to ${s.to.label.split(' - ')[0]}?` };
+  if (!s.adults) return { step: 'travellers', text: s.error ?? 'How many adults and children are travelling?' };
+  return flightQuestion(s);
 }
 export function flightDraftFromQuery(q:TripQuery):FlightDraft {
   return {kind:q.kind==='trip'?'trip':'flight',from:q.from,to:q.to,tripType:q.tripType,date:q.date,returnDate:q.returnDate,adults:q.adults,children:q.children,cabin:q.cabin,cabinConfirmed:true,onward:q.onward};
@@ -74,9 +84,10 @@ export function datesIn(text:string,today:string):Mention[] {
   });
 }
 /** Only explicit facts are collected; unknown dates, origins and head counts stay unknown. */
-export function collectFlightIntake(input:string,today:string,previous?:FlightDraft):FlightDraft {
+export function collectFlightIntake(input:string,today:string,previous?:FlightDraft,inferReturnForTrip=true):FlightDraft {
   const s:FlightDraft={kind:'flight',cabin:'Economy',...previous,error:undefined,prompt:[previous?.prompt,input].filter(Boolean).join(' ')};
-  const oldStep=previous?flightQuestion({...previous,error:undefined},true)?.step:undefined;
+  const oldStep=previous?.awaiting ?? (previous?flightQuestion({...previous,error:undefined},true)?.step:undefined);
+  s.awaiting=undefined;
   let text=normalize(input).replace(/\b(\d{1,2})(?:st|nd|rd|th)?\s*[–-]\s*(\d{1,2})(?:st|nd|rd|th)?\s+((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)(?:\s+(\d{4}))?/gi,(_,a,b,m,y)=>`${a} ${m}${y?' '+y:''} to ${b} ${m}${y?' '+y:''}`);
   // Origin/destination labels take priority over the currently awaited answer.
   const route=text.match(/(?:\bfrom\s+|^\s*)(.+?)\s+(?:to|→|->)\s+(.+?)(?=\s+(?:on|depart|return|for)\b|$)/i);
@@ -88,11 +99,12 @@ export function collectFlightIntake(input:string,today:string,previous?:FlightDr
   if(fromPart){const p=place(fromPart);if(p)s.from=p;}
   if(toPart){const p=place(toPart,s.from?.cityCode);if(p)s.to=p;}
   if(!s.to&&oldStep!=='origin')s.to=place(text,s.from?.cityCode);
+  if(previous?.to&&!s.from&&!fromPart&&!toPart&&!routeFrom){const p=place(text,previous.to.cityCode);if(p)s.from=p;}
   if(oldStep==='origin'&&!fromPart&&!toPart&&!routeFrom){const p=place(text);if(p)s.from=p;}
   if(oldStep==='destination'&&!routeTo&&!fromPart){const p=place(toPart??text,s.from?.cityCode);if(p)s.to=p;}
   if((!previous&&/\b(?:trip)\b/i.test(text)&&!/return trip|round trip/i.test(text))||/\b(?:hotels?|stays?|accommodation|holiday|vacation)\b/i.test(text))s.kind='trip';
   if(/\b(?:(?:one|1)[ -]?way|no return|not returning)\b/i.test(text)){s.tripType='one-way';s.returnDate=undefined;}
-  else if(/\b(?:return(?:ing)?|round[ -]?trip|back(?: on)?)\b/i.test(text)||s.kind==='trip')s.tripType='return';
+  else if(/\b(?:return(?:ing)?|round[ -]?trip|back(?: on)?)\b/i.test(text)||(inferReturnForTrip&&s.kind==='trip'))s.tripType='return';
   const cabin=CABINS.slice().reverse().find(c=>new RegExp(`\\b${c.toLowerCase()}\\b`).test(text.toLowerCase()));if(cabin){s.cabin=cabin;s.cabinConfirmed=true;}
   const adults=text.match(/\b(\d+)\s*(?:adults?|people|passengers?|tickets?|persons?|travell?ers?|of us)\b/i);
   const bare=text.trim().match(/^(?:for\s+)?(\d+)[.!]?$/);
@@ -132,9 +144,9 @@ export function collectFlightIntake(input:string,today:string,previous?:FlightDr
     if(base)assign(addDays(base,Number(relative[1])*(relative[2].toLowerCase().startsWith('week')?7:1)*(/earlier|before/i.test(relative[3])?-1:1)),target);
     else s.error='Which date should I use as the starting point? You can say “depart on 20 January”.';
   }
-  if(previous&&!mentions.length&&!relative&&/\b(change|edit|update)\b/i.test(text)&&!/airport/i.test(text)) {
+  if(previous&&!mentions.length&&!relative&&/\b(change|edit|update|move)\b/i.test(text)&&!/airport/i.test(text)) {
     if(explicitDeparture||(!explicitReturn&&/\bdates?\b/i.test(text)))s.date=undefined;
-    if(explicitReturn||/\bdates\b/i.test(text)){s.returnDate=undefined;s.tripType='return';}
+    if(explicitReturn||/\bdates\b/i.test(text)){s.returnDate=undefined;s.duration=undefined;s.tripType='return';s.awaiting=explicitReturn?'return':undefined;}
   }
   if(s.date&&s.duration&&(departureChanged||duration)&&!returnChanged&&!s.returnDate&&s.tripType!=='one-way')s.returnDate=addDays(s.date,s.duration);
   if(s.tripType==='return'&&s.date&&s.returnDate&&s.returnDate<=s.date){s.returnDate=undefined;s.error=`Your return needs to be after ${fmtShort(s.date)}. When would you like to return?`;}

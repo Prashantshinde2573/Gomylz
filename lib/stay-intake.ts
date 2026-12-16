@@ -1,12 +1,15 @@
-import { datesIn } from './flight-intake';
-import { CITIES, cityRef, type PlaceRef } from './airports';
+import { datesIn, flightPlace } from './flight-intake';
+import { cityForPlace, cityRef, type PlaceRef } from './airports';
 import { addDays, nightsBetween } from './dates';
 import type { TripQuery } from './demo';
 export type StayStep='destination'|'dates'|'guests'|'rooms'|'budget';
-export type StayIntake={to?:PlaceRef;date?:string;end?:string;nights?:number;adults?:number;children?:number;rooms?:number;request?:string;budget?:string};
+export type StayIntake={to?:PlaceRef;date?:string;end?:string;nights?:number;adults?:number;children?:number;rooms?:number;request?:string;budget?:string;dateTarget?:'in'|'out';dateError?:string};
 const validDate=(value:string,today:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value&&value>=today;
 export function stayQuestion(s:StayIntake,requireBudget=false):{step:StayStep;text:string}|null {
  if(!s.to)return {step:'destination',text:'Which city would you like to stay in?'};
+ if(s.dateError)return {step:'dates',text:s.dateError};
+ if(s.dateTarget==='in')return {step:'dates',text:'What’s your new check-in date?'};
+ if(s.dateTarget==='out')return {step:'dates',text:'What’s your new check-out date?'};
  if(!s.date)return {step:'dates',text:s.nights?`What is your check-in date in ${s.to.label.split(' - ')[0]}?`:`When would you like to stay in ${s.to.label.split(' - ')[0]}? Choose check-in and check-out dates, or a check-in date and number of nights.`};
  if(!s.end)return {step:'dates',text:'When would you like to check out, or how many nights would you like to stay?'};
  if(!s.adults)return {step:'guests',text:'How many guests are travelling?'};
@@ -15,21 +18,35 @@ export function stayQuestion(s:StayIntake,requireBudget=false):{step:StayStep;te
  return null;
 }
 export function collectStayIntake(text:string,today:string,previous:StayIntake={},flight?:TripQuery):StayIntake {
- const s={...previous,request:[previous.request,text].filter(Boolean).join(' ')};
+ const s={...previous,request:[previous.request,text].filter(Boolean).join(' '),dateError:previous.dateError};
  const normalized=text.replace(/\b(one|two|three|four|five|six|seven|eight|nine)\b/gi,w=>String(['one','two','three','four','five','six','seven','eight','nine'].indexOf(w.toLowerCase())+1));
- const city=CITIES.find(c=>new RegExp(`\\b${c.city}\\b`,'i').test(text)||new RegExp(`\\b${c.code}\\b`,'i').test(text));
+ const place=flightPlace(text);
+ const city=place?cityForPlace(place.code):undefined;
  if(city)s.to=cityRef(city);else if(!s.to&&flight)s.to=flight.onward?.to??flight.to;
  if(!s.adults&&flight){s.adults=flight.adults;s.children=flight.children;}
- const dates=datesIn(normalized,today).map(mention=>mention.date);
- if(dates[0]){if(validDate(dates[0],today)){if(s.date&&(/check[ -]?out/i.test(text)||(!previous.end&&!/check[ -]?in/i.test(text)))&&dates.length===1)s.end=dates[0];else {s.date=dates[0];s.end=undefined;}}else {s.date=undefined;s.end=undefined;}}
- if(dates[1])s.end=validDate(dates[1],today)?dates[1]:undefined;
+ const dateText=normalized.replace(/\b(\d{1,2})\s*[–-]\s*(\d{1,2})\s+((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)(\s+\d{4})?/gi,(_,a,b,month,year='')=>`${a} ${month}${year} to ${b} ${month}${year}`);
+ const dates=datesIn(dateText,today).map(mention=>mention.date);
+ const dateTarget=/check[ -]?out/i.test(text)?'out':/check[ -]?in/i.test(text)?'in':previous.dateTarget;
+ const target=dateTarget??(s.date&&!s.end?'out':'in');
+ if(dates.length){
+   s.dateError=undefined;
+   if(dates.some(date=>!validDate(date,today))){
+     s.dateTarget=target;
+     s.dateError=`Please give a valid check-${target} date today or later.`;
+   }else if(dates.length===1&&target==='out'&&s.date){
+     s.end=dates[0];s.dateTarget=undefined;
+   }else{
+     s.date=dates[0];s.end=dates[1];s.dateTarget=undefined;
+   }
+ }
  const relative=normalized.match(/\b(\d+)\s*days?\s*(later|earlier)\b/i);
- if(relative){const delta=Number(relative[1])*(relative[2].toLowerCase()==='earlier'?-1:1);if(/check[ -]?out/i.test(text)&&s.end)s.end=addDays(s.end,delta);else if(s.date){s.date=addDays(s.date,delta);s.end=s.nights?addDays(s.date,s.nights):undefined;}}
+ if(relative){const delta=Number(relative[1])*(relative[2].toLowerCase()==='earlier'?-1:1);s.dateError=undefined;s.dateTarget=undefined;if(target==='out'&&s.end)s.end=addDays(s.end,delta);else if(s.date){s.date=addDays(s.date,delta);s.end=s.nights?addDays(s.date,s.nights):undefined;}}
+ if(!dates.length&&!relative&&dateTarget&&/\b(?:change|edit|move|update)\b/i.test(text)){s.dateTarget=dateTarget;s.dateError=undefined;}
  if(s.date&&!validDate(s.date,today)){s.date=undefined;s.end=undefined;}
  const nights=normalized.match(/\b(\d+)\s*nights?\b/i);if(nights)s.nights=Number(nights[1])>=1&&Number(nights[1])<=30?Number(nights[1]):undefined;
- if(nights&&s.date&&s.nights)s.end=addDays(s.date,s.nights);
- if(s.date&&!s.end&&s.nights)s.end=addDays(s.date,s.nights);
- if(s.date&&s.end){const n=nightsBetween(s.date,s.end);if(n<1||n>30)s.end=undefined;else s.nights=n;}
+ if(nights&&s.date&&s.nights){s.end=addDays(s.date,s.nights);s.dateTarget=undefined;s.dateError=undefined;}
+ if(s.date&&!s.end&&s.nights&&!s.dateTarget)s.end=addDays(s.date,s.nights);
+ if(s.date&&s.end){const n=nightsBetween(s.date,s.end);if(n<1||n>30){s.end=undefined;s.dateTarget='out';s.dateError='Check-out needs to be 1–30 nights after check-in. When would you like to check out?';}else s.nights=n;}
  const guests=normalized.match(/\b(\d+)\s*(adults?|guests?|people|travell?ers?)\b/i);const kids=normalized.match(/\b(\d+)\s*(?:children|child|kids?)\b/i);const rooms=normalized.match(/\b(\d+)\s*rooms?\b/i);
  if(guests){const total=Number(guests[1]);const children=kids?Number(kids[1]):s.children??0;const n=/adult/i.test(guests[2])?total:total-children;s.adults=n>=1&&n<=9?n:undefined;}
  if(kids)s.children=Math.min(8,Number(kids[1]));

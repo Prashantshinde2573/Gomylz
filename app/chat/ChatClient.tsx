@@ -3,13 +3,22 @@
 import Link from "next/link";
 import { AssistantAvatar } from "@/components/conversation/AssistantAvatar";
 import { FlightContext } from "@/components/conversation/FlightContext";
-import { collectFlightIntake, completedFlight, flightQuestion, flightDraftFromQuery, isFlightAmendment, type FlightDraft } from "@/lib/flight-intake";
+import { collectFlightIntake, conversationFlightQuestion, flightDraftFromQuery, type FlightDraft } from "@/lib/flight-intake";
 import { Comparison } from "@/components/conversation/Comparison";
-import { DemoHotelBooking } from "@/components/conversation/DemoHotelBooking";
 import { FlightSuggestions } from "@/components/conversation/FlightSuggestions";
 import { ReplyChips } from "@/components/conversation/ReplyChips";
 import { StaySuggestions } from "@/components/conversation/StaySuggestions";
 import { BookingReview } from "@/components/conversation/BookingReview";
+import { bookingAction, checkSelectedFlight, checkSelectedRoom, comparisonPositions } from "@/lib/booking-actions";
+import { AnalyticsConsent } from "@/components/conversation/AnalyticsConsent";
+import { useChatAnalytics } from "@/components/conversation/useChatAnalytics";
+import { TravelPreferences } from "@/components/conversation/TravelPreferences";
+import { filterMetadata } from "@/lib/analytics/travel-events";
+import { budgetBand, type EventMeta, type Filter } from "@/lib/analytics/events";
+import { readSignals } from "@/lib/analytics/client";
+import { prioritizeFlights } from "@/lib/analytics/signals";
+import { destinationActivity, discoveryUpdate, recommendDestinations, type DestinationIdea, type DiscoveryContext } from "@/lib/destination-discovery";
+import { PREFERENCE_STORAGE_KEY, readTravelPreferences, rankFlights, rankStays, type TravelPreferences as Profile } from "@/lib/travel-preferences";
 import { useRouter } from "next/navigation";
 import { Menu, ShoppingBag, Plus, MessageSquare, UserRound } from "lucide-react";
 
@@ -18,8 +27,8 @@ import { filterStays, parseStayFilters, type StayFilters } from "@/lib/stays";
 import { FlightDetailsPopup } from "@/components/FlightDetailsPopup";
 import { StayDatesInChat } from "@/components/StayDatesInChat";
 import { StayMap } from "@/components/StayMap";
-import { stayQuery, namedStayCity, stayCityName } from "@/lib/stay-context";
-import { collectStayIntake, completedStay, stayQuestion, hasStayDetails, type StayIntake, type StayStep } from "@/lib/stay-intake";
+import { stayQuery, stayCityName } from "@/lib/stay-context";
+import { type StayIntake, type StayStep } from "@/lib/stay-intake";
 import ui from "./workspace.module.css";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useCurrency } from "@/components/CurrencyProvider";
@@ -27,15 +36,30 @@ import { BagIcon, BedIcon, CalendarIcon, GridIcon, SparkleIcon, CalendarXIcon, C
 import { useSpeech } from "@/components/useSpeech";
 import { DESTINATION_PHOTOS, HERO_POSTER, LOGO } from "@/lib/assets";
 import { cityForPlace } from "@/lib/airports";
-import { nightsBetween, fmtDuration, fmtLong, fmtShort, travelToday, addDays } from "@/lib/dates";
-import { applyFollowUp, makeStays, type Flight, type Idea, type SearchResult, type Stay, type TripQuery, travellersText, parsePrompt } from "@/lib/demo";
+import { fmtDuration, fmtLong, fmtShort, travelToday, addDays } from "@/lib/dates";
+import { makeStays, type Flight, type Idea, type SearchResult, type Stay, type TripQuery, travellersText } from "@/lib/demo";
 import { scrollChatElement } from "@/lib/chat-scroll";
 import { createChat, readChatSeed } from "@/lib/startChat";
+import { advanceFlightIntake, advanceStayIntake, classifyChatIntent, matchingSampleFlights, splitTripRequest, stayIntakeFromQuery, updateFlightPreferences, wantsAirportStay, type FlightPreferences } from "@/lib/chat-intent";
+import { requestChatSearch, type ChatSearch } from "@/lib/chat-search";
+import { travelBudget } from "@/lib/travel-budget";
 
 type Found = Extract<SearchResult, { ok: true }>;
+
+const STAY_CHOICES = [
+  { label: "Cheaper stays", prompt: "Show cheaper hotels" },
+  { label: "Higher category", prompt: "Find a better hotel" },
+  { label: "Compare", prompt: "Compare hotels" },
+];
+const FLIGHT_CHOICES = [
+  { label: "Direct only", prompt: "Direct flights only" },
+  { label: "Cheapest first", prompt: "Show me cheaper flights" },
+  { label: "Compare", prompt: "Compare flights" },
+];
+
 type Message =
   | { id: number; role: "user"; text: string }
-  | { id: number; role: "mylz"; text: string; toResults?: boolean; ideas?: Idea[]; stayStep?: StayStep; suggestions?: {label:string;prompt:string}[] };
+  | { id: number; role: "mylz"; text: string; toResults?: boolean; ideas?: Idea[]; guides?: DestinationIdea[]; stayStep?: StayStep; support?: boolean; suggestions?: {label:string;prompt:string}[] };
 
 const SEARCH_STEPS = [
   "Finding sample fares and stays",
@@ -61,9 +85,27 @@ const DESTINATION_STARTERS = [
 
 
 export function ChatClient({ id }: { id: string }) {
-  const { format, rate, home } = useCurrency();
+  const { format, rate, home, currency } = useCurrency();
+  const [profile, setProfile] = useState(() => readTravelPreferences(null));
+  useEffect(() => {
+    try { setProfile(readTravelPreferences(JSON.parse(localStorage.getItem(PREFERENCE_STORAGE_KEY) ?? "null"))); }
+    catch { /* Preferences are optional. */ }
+  }, []);
+
+  function saveProfile(next: Profile | null) {
+    try {
+      if (next) localStorage.setItem(PREFERENCE_STORAGE_KEY, JSON.stringify(next));
+      else localStorage.removeItem(PREFERENCE_STORAGE_KEY);
+      setProfile(next ?? readTravelPreferences(null));
+      return true;
+    } catch { return false; }
+  }
   const [hydrated, setHydrated] = useState(false);
-  const pendingHotel = useRef<string | null>(null);
+  const retrySearch = useRef<ChatSearch | null>(null);
+  const discovery = useRef<DiscoveryContext | null>(null);
+  const pendingFlightPreferences = useRef<FlightPreferences>({});
+  const pendingStayPreferences = useRef<StayFilters>({});
+  const pendingAirportStay = useRef(false);
   const flightProgress=useRef<FlightDraft|null>(null);
   const stayProgress=useRef<StayIntake|null>(null);
   const [stayDraft,setStayDraft]=useState<StayIntake|null>(null);
@@ -92,6 +134,7 @@ export function ChatClient({ id }: { id: string }) {
   const [hotelQuery, setHotelQuery] = useState<TripQuery | null>(null);
   const [stayFilters, setStayFilters] = useState<StayFilters>({});
   const [stayFiltersOpen, setStayFiltersOpen] = useState(false);
+  const budgetBeforeEdit = useRef("");
   const [stayDetails, setStayDetails] = useState<{stay:Stay;view:"details"|"rooms"} | null>(null);
   const [stays, setStays] = useState<Stay[]>([]);
   const [stayView, setStayView] = useState<"list" | "map">("list");
@@ -103,12 +146,10 @@ export function ChatClient({ id }: { id: string }) {
   const [details, setDetails] = useState<Flight | null>(null);
   const [picked, setPicked] = useState<{ flight?: Flight; stay?: Stay }>({});
   const [flightDraft, setFlightDraft] = useState<FlightDraft | null>(null);
-  const flightPreferences = useRef<string[]>([]);
+  const flightPreferences = useRef<FlightPreferences>({});
   const [compareFlights, setCompareFlights] = useState<Flight[]>([]);
   const [compareStays, setCompareStays] = useState<Stay[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [hotelBookingOpen,setHotelBookingOpen]=useState(false);
-  const hotelBookingRef=useRef<HTMLDivElement>(null);
   const stayDetailsRef=useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const compareRef = useRef<HTMLDivElement>(null);
@@ -123,152 +164,356 @@ export function ChatClient({ id }: { id: string }) {
   const shortlistRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLInputElement>(null);
   const speech = useSpeech(setDraft);
+  const telemetry = useChatAnalytics(id, workspaceRef);
+  const { record, startSearch, showSearch, searchIds } = telemetry;
+  const flightOrder = rankFlights(
+    Object.keys(flightPreferences.current).length ? flights : prioritizeFlights(flights, readSignals()),
+    profile, flightPreferences.current,
+  );
+  const stayOrder = hotelQuery ? rankStays(filterStays(stays, hotelQuery, stayFilters), hotelQuery, profile, stayFilters) : null;
 
-  const say = useCallback((role: Message["role"], text: string, toResults = false, ideas?: Idea[], stayStep?: StayStep, suggestions?: {label:string;prompt:string}[]) => {
-    const message={id:nextId.current++,role,text,...(role==='mylz'?{toResults,ideas,stayStep,suggestions}:{})} as Message;
+  useEffect(() => {
+    if (!reviewOpen) telemetry.endBooking("booking_abandoned", "left");
+  }, [reviewOpen]);
+
+  const say = useCallback((role: Message["role"], text: string, toResults = false, ideas?: Idea[], stayStep?: StayStep, suggestions?: {label:string;prompt:string}[], support = false, guides?: DestinationIdea[]) => {
+    const message={id:nextId.current++,role,text,...(role==='mylz'?{toResults,ideas,guides,stayStep,suggestions,support}:{})} as Message;
     setMessages(items=>role==='mylz'&&items.at(-1)?.role==='mylz'&&items.at(-1)?.text===text?items:[...items,message]);
   }, []);
 
-  /** A new search: from the homepage, or a follow-up that names a new trip. */
-  const search = useCallback(
-    async (prompt: string, query: TripQuery | null, amendment = false) => {
-      if (!query && /\b(hotels?|stays?|rooms?|hostels?|apartments?)\b/i.test(prompt) && !/\b(flights?|fly|flying)\b/i.test(prompt)) {
-        const intake=collectStayIntake(prompt,travelToday());
-        const question=stayQuestion(intake,true);
-        setKind("stays");
-        if(question){setStayDraft(intake);pendingHotel.current=prompt;say("mylz",question.text,false,undefined,question.step);return;}
-        query=completedStay(intake);prompt=intake.request??prompt;setStayDraft(null);pendingHotel.current=null;
+  const showStayMatches = useCallback((inventory: Stay[], query: TripQuery, filters: StayFilters, airport = false) => {
+    const matches = filterStays(inventory, query, filters);
+    const city = stayCityName(query);
+    if (airport) {
+      say("mylz", `I can’t verify airport proximity for the sample stays in ${city}. I’ve kept your dates and room details. Would you like to compare stays by price or hotel category?`, true, undefined, undefined, STAY_CHOICES);
+    } else if (matches.length) {
+      const ranking = filters.sort === "class" ? " Highest hotel category first." : filters.sort === "price" ? " Lowest sample price first." : "";
+      say("mylz", `I found ${matches.length} sample ${matches.length === 1 ? "stay" : "stays"} in ${city}, ${fmtShort(query.date)} to ${fmtShort(query.returnDate!)}.${ranking}`, true, undefined, undefined, STAY_CHOICES);
+    } else {
+      say("mylz", `No sample stays in ${city} match those preferences. Your dates are still set.`, true, undefined, undefined, [{ label: "Clear hotel filters", prompt: "Clear hotel filters" }]);
+    }
+  }, [say]);
+
+  const search = useCallback(async (input: ChatSearch) => {
+    setSearching(true);
+    setStep(0);
+    const product = input.query?.kind === "hotel" ? "hotel" : "flight";
+    const budget = filterMetadata(input.prompt, product, rate);
+    const searchId = input.query
+      ? startSearch(product, input.query.to.cityCode, { budget: budget.budget, budgetScope: budget.budgetScope }, Boolean(input.amendment))
+      : undefined;
+    try {
+      const data = await requestChatSearch(input, travelToday(), home, rate);
+      if (!data.ok) {
+        if (!data.ideas) record("api_error", { product, reason: "validation" }, searchId);
+        retrySearch.current = data.ideas ? null : input;
+        const choices = data.ideas ? undefined : [{ label: "Back to options", prompt: "Back to options" }];
+        say("mylz", data.reply, false, data.ideas, undefined, choices);
+        return null;
+      }
+      retrySearch.current = null;
+      const query = data.query;
+      const empty = query.kind === "hotel" ? data.stays.length === 0 : data.flights.length === 0;
+      if (empty) {
+        say("mylz", "The search returned no sample options for those dates. You can adjust your dates or return to your previous options.",
+          false, undefined, undefined, [
+            { label: "Change dates", prompt: query.kind === "hotel" ? "Change my check-in" : "Change my departure" },
+            { label: "Back to options", prompt: "Back to options" },
+          ]);
+        if (query.kind === "hotel") setStayDraft(stayIntakeFromQuery(query));
+        else setFlightDraft(flightDraftFromQuery(query));
+        return null;
       }
 
-      if (!query && (/\b(flights?|fly|flying|trip|holiday|vacation)\b/i.test(prompt) || parsePrompt(prompt,travelToday(),home)?.kind === "flight")) {
-        const intake = collectFlightIntake(prompt,travelToday());
-        const question = flightQuestion(intake,true);
-        if (question) { setFlightDraft(intake); say("mylz",question.text); return; }
-        query = completedFlight(intake);
-        prompt = intake.prompt ?? prompt;
-      }
-      setFlightDraft(null);
-      if(query?.kind==='hotel')stayProgress.current=null;else flightProgress.current=null;
-      if (!amendment) flightPreferences.current = [];
-      setReviewOpen(false);setHotelBookingOpen(false);setStayDetails(null);
-      setSearching(true);
-      setStep(0);
-      try {
-        const res = await fetch("/api/plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, query, today: travelToday(), origin: home, rate }),
-        });
-        const data = (await res.json()) as SearchResult;
-        if (!data.ok) {
-          // No destination yet: priced ideas, each with a "Plan this" button.
-          say("mylz", data.reply, false, data.ideas);
-          return;
+      discovery.current = null;
+      showSearch(product, searchId);
+      setSideView("results");
+      setReviewOpen(false);
+      setStayDetails(null);
+      setDetails(null);
+
+      if (data.query.kind === "hotel") {
+        const filters = input.stays ?? parseStayFilters(input.prompt, {}, rate, undefined, data.query) ?? {};
+        setResult(current => current && current.query.kind !== "hotel" ? current : data);
+        setHotelQuery(data.query);
+        setStays(data.stays);
+        setStayFilters(filters);
+        setCompareStays([]);
+        const rechecked = input.recheckStay
+          ? checkSelectedRoom(input.recheckStay, filterStays(data.stays, data.query, filters), data.query) : undefined;
+        setPicked(current => ({ ...current, stay: rechecked?.status === "unchanged" ? rechecked.stay : undefined }));
+        if (rechecked?.status === "price-changed") {
+          say("mylz", "The selected sample stay changed from " + format(rechecked.old) + " to " + format(rechecked.current) + ". Select a room again to review the new amount.");
+        } else if (rechecked?.status === "charges-changed") {
+          say("mylz", "A separate charge changed on your selected sample room. Select the room again to review the new breakdown.");
+        } else if (rechecked?.status === "missing") {
+          say("mylz", "The selected room isn’t in the refreshed sample results. Review the available sample alternatives.");
         }
-        setCompareFlights([]); setCompareStays([]);
+        setKind("stays");
+        showStayMatches(data.stays, data.query, filters, input.airportStay);
+      } else {
+        const preferences = input.flights ?? updateFlightPreferences({}, input.prompt, rate);
+        flightPreferences.current = preferences;
+        const matches = matchingSampleFlights(data.flights, preferences);
         setResult(data);
-        setSideView("results");
-        let matchingFlights = data.flights;
-        const requested = applyFollowUp(prompt,data.flights,matchingFlights,rate);
-        if (requested.handled) matchingFlights = requested.flights;
-        for (const preference of flightPreferences.current) {
-          const filtered = applyFollowUp(preference,data.flights,matchingFlights,rate);
-          if (filtered.handled) matchingFlights = filtered.flights;
+        setFlights(matches);
+        setCompareFlights([]);
+        const rechecked = input.recheckFlight ? checkSelectedFlight(input.recheckFlight, matches) : undefined;
+        setPicked(current => ({ ...current, flight: rechecked?.status === "unchanged" ? rechecked.flight : undefined }));
+        if (rechecked?.status === "price-changed") {
+          say("mylz", "The selected sample fare changed from " + format(rechecked.old) + " to " + format(rechecked.current) + ". Select a flight again to review the new amount.");
+        } else if (rechecked?.status === "missing") {
+          say("mylz", "Your selected flight isn’t in the refreshed sample results. Compare the alternatives below.");
         }
-        setFlights(matchingFlights);
-        const hotels = amendment && hotelQuery ? hotelQuery : stayQuery(data.query.kind === "trip" ? {...data.query,kind:"hotel",to:data.query.onward?.to??data.query.to,date:data.query.onward?.date??data.query.date} : data.query);
-        setHotelQuery(hotels);
-        setStays(hotels ? makeStays(hotels) : []);
-        if (!amendment) setStayFilters(parseStayFilters(prompt,{},rate) ?? {});
-        setShown(4);
-        setPicked(p => ({
-          flight: data.query.kind === "hotel" ? p.flight : amendment ? undefined : p.flight?.depDate === data.query.date ? data.flights.find(f => f.id === p.flight?.id && f.fromCode === p.flight.fromCode && f.toCode === p.flight.toCode) : undefined,
-          stay: hotels && hotelQuery && hotels.to.cityCode === hotelQuery.to.cityCode && hotels.date === hotelQuery.date && hotels.returnDate === hotelQuery.returnDate && hotels.adults === hotelQuery.adults && hotels.children === hotelQuery.children ? p.stay : undefined,
-        }));
+        setKind("flights");
         expiresAt.current = Date.now() + HOLD_SECONDS * 1000;
         setSecondsLeft(HOLD_SECONDS);
-        const hasFlights = data.flights.length > 0;
-        setKind(hasFlights || data.query.kind === "flight" ? "flights" : "stays");
-        const parts = [];
-        if (hasFlights) parts.push(`${matchingFlights.length} flight options to ${data.query.onward?.to.code ?? data.query.to.code}`);
-        if (hotels) parts.push(`${makeStays(hotels).length} stays`);
-        say("mylz", parts.length ? `${parts.join(" and ")} found. Compare the shortlist below, or see all options.` : "No options match these dates. Try a later onward departure.", true,undefined,undefined,hotels&&!hasFlights?[{label:'Luxury hotels',prompt:'Luxury hotels'},{label:'Boutique stays',prompt:'Boutique stays'},{label:'Nightly budget',prompt:'Help me set a nightly budget'}]:undefined);
-        // Keep results in the conversation until the visitor chooses See all.
-
-      } catch {
-        say("mylz", "Something went wrong with that search. Please try again.");
-      } finally {
-        setSearching(false);
-      }
-    },
-    [home, rate, say, hotelQuery],
-  );
-
-  const advanceStay=useCallback(async (intake:StayIntake)=>{
-    const question=stayQuestion(intake,true);
-    setKind("stays");setSideView("results");
-    if(question){setStayDraft(intake);pendingHotel.current="stay";say("mylz",question.text,false,undefined,question.step);return;}
-    const query=completedStay(intake)!;
-    setStayDraft(null);stayProgress.current=null;pendingHotel.current=null;setHotelBookingOpen(false);setStayDetails(null);setReviewOpen(false);
-    if(!result){await search(intake.request??`Hotels in ${stayCityName(query)}`,query);return;}
-    setCompareStays([]);setHotelQuery(query);setStays(makeStays(query));setStayFilters(parseStayFilters(intake.request??'',hotelQuery?.to.cityCode===query.to.cityCode?stayFilters:{},rate)??(hotelQuery?.to.cityCode===query.to.cityCode?stayFilters:{}));setPicked(p=>({...p,stay:undefined}));
-    say("mylz",`Here are stays in ${stayCityName(query)} for ${fmtShort(query.date)}–${fmtShort(query.returnDate!)} · ${travellersText(query)} · ${query.rooms} room${query.rooms===1?"":"s"}.`,true,undefined,undefined,[{label:'Luxury hotels',prompt:'Luxury hotels'},{label:'Boutique stays',prompt:'Boutique stays'},{label:'Nightly budget',prompt:'Help me set a nightly budget'}]);
-  },[result,search,say,stayFilters,rate,hotelQuery]);
-
-  /** One message from the visitor: filter the current results, or run a new search. */
-  const handle = useCallback(
-    async (text: string) => {
-      if(/^find stays$/i.test(text.trim())){setFlightDraft(null);await advanceStay(collectStayIntake('',travelToday(),{},result?.query));return;}
-      if (flightDraft || (result && (kind !== "stays" || /\b(flights?|departure|return)\b/i.test(text)) && result.query.kind !== "hotel" && isFlightAmendment(text) && !/\b(hotels?|stays?|rooms?)\b/i.test(text))) {
-        const intake = collectFlightIntake(text,travelToday(),flightDraft ?? flightDraftFromQuery(result!.query));
-        const question = flightQuestion(intake,true);
-        if (question) {setFlightDraft(intake);say("mylz",question.text);return;}
-        await search(intake.prompt ?? text,completedFlight(intake),Boolean(result));return;
-      }
-      if (stayDraft) {
-        await advanceStay(collectStayIntake(text,travelToday(),stayDraft));return;
-      }
-      if(result&&hotelQuery&&kind==='stays'&&/\b(?:help|set|what|choose)\b/i.test(text)&&/\b(?:budget|type|style|kind)\b/i.test(text)&&!/\d/.test(text)){
-        const budget=/budget/i.test(text);
-        say('mylz',budget?'What is your preferred budget per night, for all rooms?':'What kind of stay would you like?',false,undefined,undefined,budget?
-          [40,80,150].map(n=>({label:`Under ${format(n)}`,prompt:`Show hotels under ${format(n)} per night`})):
-          [{label:'Luxury hotels',prompt:'Luxury hotels'},{label:'Boutique stays',prompt:'Boutique stays'},{label:'Budget-friendly',prompt:'Budget-friendly hotels'}]);
-        return;
-      }
-      if (result && hotelQuery && (kind === "stays" || /\b(hotels?|stays?)\b/i.test(text))) {
-        const lastQuestion=[...messages].reverse().find(m=>m.role==='mylz')?.text??'';
-        const budgetAnswer=/preferred budget per night/i.test(lastQuestion)&&/^[₹€£$]?\s*[\d,]+(?:\s*(?:per night|a night|nightly))?$/i.test(text.trim())?`under ${text} per night`:text;
-        const filters = parseStayFilters(budgetAnswer,stayFilters,rate,picked.stay?.pricePerNightGBP??stays[Math.floor(stays.length/2)]?.pricePerNightGBP);
-        if (filters !== null && !namedStayCity(text) && !hasStayDetails(text)) {
-          setStayFilters(filters); setKind("stays");setSideView("results");
-          const count=filterStays(stays,hotelQuery,filters).length;
-          say("mylz", count ? `${count} stay${count===1?"":"s"} match${count===1?"es":""} your filters in ${stayCityName(hotelQuery)}.` : "No sample stays match those filters. Clear a filter or increase your budget.",true);
-          return;
+        const city = cityForPlace(data.query.onward?.to.code ?? data.query.to.code)?.city ?? data.query.to.label;
+        if (matches.length) {
+          say("mylz", `I found ${matches.length} sample flight ${matches.length === 1 ? "option" : "options"} to ${city}. Compare them or narrow the list.`, true, undefined, undefined, FLIGHT_CHOICES);
+        } else {
+          const reply = data.flights.length
+            ? "No sample flights match those preferences. Your route and dates are still set."
+            : "I couldn’t find sample flights for those dates. Try another departure date.";
+          const choices = data.flights.length ? [{ label: "Show all flights", prompt: "Show all flights" }] : [{ label: "Change departure", prompt: "Change my departure" }];
+          say("mylz", reply, true, undefined, undefined, choices);
         }
       }
-      if (result && (/\b(hotels?|stays?|accommodation)\b/i.test(text) || (kind === "stays" && (namedStayCity(text) || hasStayDetails(text) || /\b(change|location|nights?)\b/i.test(text))))) {
-        const previous:StayIntake=hotelQuery?{to:hotelQuery.to,date:hotelQuery.date,end:hotelQuery.returnDate,nights:nightsBetween(hotelQuery.date,hotelQuery.returnDate!),adults:hotelQuery.adults,children:hotelQuery.children,rooms:hotelQuery.rooms,budget:"existing"}:{};
-        await advanceStay(collectStayIntake(text,travelToday(),previous,result.query));
+      return data;
+    } catch {
+      record("api_error", { product, reason: "network" }, searchId);
+      retrySearch.current = input;
+      say("mylz", "I couldn’t complete that search. Your trip details are still here. Try again in a moment.", false, undefined, undefined, [{ label: "Try again", prompt: "Retry search" }, { label: "Back to options", prompt: "Back to options" }]);
+      return null;
+    } finally {
+      setSearching(false);
+    }
+  }, [home, rate, format, say, showStayMatches, record, showSearch, startSearch]);
+
+  const advanceStay = useCallback(async (text: string, previous?: StayIntake, flight?: TripQuery, baseFilters?: StayFilters) => {
+    const { draft: intake, question, query } = advanceStayIntake(text, travelToday(), previous, flight);
+    const current = baseFilters ?? pendingStayPreferences.current;
+    const changedCity = previous?.to && intake.to?.cityCode !== previous.to.cityCode;
+    const filters = changedCity ? { ...current, area: undefined } : current;
+    const airport = wantsAirportStay(text) || (!baseFilters && pendingAirportStay.current);
+    pendingStayPreferences.current = parseStayFilters(text, filters, rate, undefined, intake.to ? {to:intake.to} : undefined) ?? filters;
+    pendingAirportStay.current = airport;
+    setFlightDraft(null);
+    setKind("stays");
+    setSideView("results");
+    setStayDetails(null);
+    setReviewOpen(false);
+    if (question || !query) {
+      setStayDraft(intake);
+      if (question) say("mylz", question.text, false, undefined, question.step);
+      return;
+    }
+    setStayDraft(null);
+    stayProgress.current = null;
+    await search({ prompt: text || `Stays in ${stayCityName(query)}`, query, stays: pendingStayPreferences.current, airportStay: airport, amendment: Boolean(baseFilters && previous?.date) });
+  }, [rate, say, search]);
+
+  const searchAndContinue = useCallback(async (input: ChatSearch) => {
+    const found = await search(input);
+    if (found && input.stayAfterFlight !== undefined) {
+      await advanceStay(input.stayAfterFlight, undefined, found.query, {});
+    }
+  }, [advanceStay, search]);
+
+  const handle = useCallback(async (text: string) => {
+    const today = travelToday();
+    const flightQuery = result?.query.kind === "hotel" ? undefined : result?.query;
+    if (/^(?:retry search|try again|retry)[.!]?$/i.test(text.trim()) && retrySearch.current) {
+      await searchAndContinue(retrySearch.current);
+      return;
+    }
+
+    if (/^refresh (?:sample )?flight results[.!]?$/i.test(text.trim()) && flightQuery) {
+      await search({
+        prompt: "Refresh flight results", query: flightQuery,
+        flights: flightPreferences.current, recheckFlight: picked.flight,
+      });
+      return;
+    }
+    if (/^refresh (?:sample )?(?:hotel|stay) results[.!]?$/i.test(text.trim()) && hotelQuery) {
+      await search({ prompt: "Refresh stay results", query: hotelQuery, stays: stayFilters, recheckStay: picked.stay });
+      return;
+    }
+
+    const action = bookingAction(text, kind === "stays" ? "hotel" : "flight");
+    if (action?.kind === "consequential") {
+      say("mylz", "Booking and payment are unavailable in this preview. Your selected options are still in your trip.", false, undefined, undefined, [{ label: "Review trip", prompt: "Review my trip" }], true);
+      return;
+    }
+    if (action?.kind === "review") {
+      goToCheckout();
+      return;
+    }
+    if (action?.kind === "return") {
+      showTripOptions();
+      return;
+    }
+    if (action?.kind === "select") {
+      const selected = action.product === "flight"
+        ? flightOrder.options[action.index] : stayOrder?.options[action.index];
+      if (!selected) {
+        say("mylz", "That option isn’t in your current results. Choose an option shown in the list.");
         return;
       }
-      if (result && flights.length > 0) {
-        const out = applyFollowUp(text, result.flights, flights, rate);
-        if (out.handled) {
-          if (/\b(clear|reset|show all)\b/i.test(text)) flightPreferences.current=[];
-          else flightPreferences.current.push(text);
-          setFlights(out.flights);
-          setShown(4);
-          setKind("flights");
+      if ("flightNo" in selected) selectFlight(selected, false);
+      else {
+        selectStay(selected);
+        say("mylz", "Choose a sample room and rate for " + selected.name + " to add it to your trip review.");
+      }
+      return;
+    }
+
+    const lastQuestion = messages.findLast(message => message.role === "mylz")?.text;
+    const nightlyBudget = kind === "stays" && /nightly budget/i.test(lastQuestion ?? "") && travelBudget(text, rate, true) !== undefined && travelBudget(text, rate) === undefined;
+    if (nightlyBudget) text = 'under ' + text.trim().replace(/[.!?]+$/, '') + ' per night';
+    const intent = classifyChatIntent(text, {
+      today, mode: kind, flightDraft, stayDraft, hasFlights: Boolean(flightQuery),
+      hasStays: Boolean(hotelQuery), discovery: Boolean(discovery.current),
+    });
+    if (intent.kind === "existing-booking") {
+      say("mylz", "For an existing booking, open GoMylz and use the contact details in your confirmation. I can help with general booking questions here.", false, undefined, undefined, [{ label: "Booking help", prompt: "How do I book?" }], true);
+      return;
+    }
+    if (intent.kind === "booking-help") {
+      if (picked.flight || picked.stay) goToCheckout();
+      else say("mylz", "Select a sample flight or room to review your trip. For a live booking, open GoMylz.", false, undefined, undefined, undefined, true);
+      return;
+    }
+    if (intent.kind === "compare") {
+      const positions = comparisonPositions(text);
+      const explicitFlights = positions && intent.mode === "flights" ? positions.map(index => flightOrder.options[index]) : undefined;
+      const explicitStays = positions && intent.mode === "stays" ? positions.map(index => stayOrder?.options[index]) : undefined;
+      if (positions && (intent.mode === "both" || positions.length < 2 || positions.length > 3 || explicitFlights?.some(option => !option) || explicitStays?.includes(undefined))) {
+        say("mylz", "Choose two or three option numbers from the current results.");
+        return;
+      }
+      const flightOptions = intent.mode === "stays" ? []
+        : explicitFlights ?? (compareFlights.length >= 2 ? compareFlights : flightOrder.options.slice(0, 2));
+      const stayOptions = intent.mode === "flights" || !hotelQuery ? []
+        : explicitStays?.filter((stay): stay is Stay => Boolean(stay)) ?? (compareStays.length >= 2 ? compareStays : stayOrder?.options.slice(0, 2) ?? []);
+      if (flightOptions.length < 2 && stayOptions.length < 2) {
+        say("mylz", "I need at least two options for a comparison. Search first or clear a filter to see more options.", false, undefined, undefined, [{ label: "Find flights", prompt: "Find flights" }, { label: "Find stays", prompt: "Find stays" }]);
+        return;
+      }
+      if (searchIds.flight && flightOptions.length >= 2) record("options_compared", { product: "flight", count: flightOptions.length }, searchIds.flight);
+      if (searchIds.hotel && stayOptions.length >= 2) record("options_compared", { product: "hotel", count: stayOptions.length }, searchIds.hotel);
+      setCompareFlights(flightOptions);
+      setCompareStays(stayOptions);
+      setReviewOpen(false);
+        setTab("chat");
+      say("mylz", "Here are the options side by side. For flights, check stops and baggage. For stays, compare the total and cancellation terms.");
+      requestAnimationFrame(() => scrollChatElement(compareRef.current));
+      return;
+    }
+    if (intent.kind === "greeting" || intent.kind === "thanks" || intent.kind === "clarify") {
+      const reply = intent.kind === "greeting" ? "Hi! What are you planning?"
+        : intent.kind === "thanks" ? "You’re welcome. I can help refine your options whenever you’re ready."
+        : "Would you like to search for flights, find a stay, or explore destinations?";
+      say("mylz", reply, false, undefined, undefined, [{ label: "Flights", prompt: "Find flights" }, { label: "Stays", prompt: "Find stays" }, { label: "Explore", prompt: "Suggest destinations" }]);
+      return;
+    }
+    if (intent.kind === "discovery" || intent.kind === "budget-discovery") {
+      const next = discoveryUpdate(text, today, rate, discovery.current ?? undefined);
+      next.origin ??= flightQuery?.from?.cityCode;
+      discovery.current = next;
+      setFlightDraft(null);
+      setStayDraft(null);
+      const { ideas, hasBudget, alternative, month } = recommendDestinations(next, profile);
+      const reply = alternative ? "None of the guides match that travel style exactly. Here are alternatives."
+        : hasBudget ? "These guides point to places with free activities. Checking the total trip budget requires live prices."
+        : "Here are ideas from official destination guides.";
+      record("intent_identified", { intent: "discovery" });
+      say("mylz", reply + (month ? " Preferred travel month: " + month + "." : ""), false, undefined, undefined, undefined, false, ideas);
+      return;
+    }
+    if (intent.kind === "stay") {
+      discovery.current = null;
+      const base = intent.action === "continue" ? stayDraft ?? undefined
+        : hotelQuery ? stayIntakeFromQuery(hotelQuery) : undefined;
+      if (hotelQuery && intent.action === "refine") {
+        if (/\b(?:help|set|choose)\b/i.test(text) && /budget/i.test(text) && travelBudget(text, rate) === undefined) {
+          say("mylz", "What’s your nightly budget for all rooms?", false, undefined, undefined, [40, 80, 150].map(amount => ({ label: `Under ${format(amount)}`, prompt: `Show hotels under ${format(amount)} per night` })));
+          return;
+        }
+        const reference = picked.stay?.pricePerNightGBP ?? stays[Math.floor(stays.length / 2)]?.pricePerNightGBP;
+        const filters = parseStayFilters(text, stayFilters, rate, reference, hotelQuery);
+        if (filters || wantsAirportStay(text)) {
+          setFlightDraft(null);
+          if (searchIds.hotel && filters) record("filters_applied", filterMetadata(text, "hotel", rate), searchIds.hotel);
+          setStayFilters(filters ?? stayFilters);
+          setKind("stays");
           setSideView("results");
-          say("mylz", out.reply, true);
+          setCompareStays([]);
+          showStayMatches(stays, hotelQuery, filters ?? stayFilters, wantsAirportStay(text));
           return;
         }
-        // Not a filter: treat it as a new ask (a trip, or an open question that gets priced ideas).
       }
-      await search(text, null);
-    },
-    [flights, rate, result, say, search, hotelQuery, kind, stayFilters, stays, stayDraft, advanceStay, flightDraft, format, messages, picked.stay],
-  );
+      if (hotelQuery && intent.action === "start" && /^find stays[.!]?$/i.test(text.trim())) {
+        setFlightDraft(null);
+        setKind("stays");
+        setSideView("results");
+        showStayMatches(stays, hotelQuery, stayFilters);
+        return;
+      }
+      await advanceStay(text, base, flightQuery, intent.action === "continue" ? undefined : hotelQuery ? stayFilters : {});
+      return;
+    }
+    if (intent.kind === "flight" && intent.action === "refine" && result) {
+      const preferences = updateFlightPreferences(flightPreferences.current, text, rate);
+      if (JSON.stringify(preferences) === JSON.stringify(flightPreferences.current) && !/show all|clear|reset/i.test(text)) {
+        say("mylz", "You can narrow these flights by stops, time, budget, or airline.", true, undefined, undefined, FLIGHT_CHOICES);
+        return;
+      }
+      if (searchIds.flight) record("filters_applied", filterMetadata(text, "flight", rate), searchIds.flight);
+      flightPreferences.current = preferences;
+      const matches = matchingSampleFlights(result.flights, preferences);
+      setFlights(matches);
+      setCompareFlights([]);
+      setKind("flights");
+      setSideView("results");
+      const reply = matches.length
+        ? `I found ${matches.length} sample flight ${matches.length === 1 ? "option" : "options"} for the same route and dates.${preferences.sort === "cheapest" ? " Lowest sample price first." : ""}`
+        : "No sample flights match those preferences. Your route and dates are still set.";
+      say("mylz", reply, true, undefined, undefined, matches.length ? FLIGHT_CHOICES : [{ label: "Show all flights", prompt: "Show all flights" }]);
+      return;
+    }
+    if (intent.kind !== "flight" && intent.kind !== "trip") return;
+
+    const continuing = intent.kind === "flight" && intent.action === "continue";
+    const amending = intent.kind === "flight" && intent.action === "amend";
+    const previous = continuing ? flightDraft ?? undefined : amending && flightQuery ? flightDraftFromQuery(flightQuery) : undefined;
+    discovery.current = null;
+    const split = intent.kind === "trip" ? splitTripRequest(text, today) : { flight: text, stay: previous?.stayRequest };
+    const flightText = split.flight;
+    const { draft: intake, question, query } = advanceFlightIntake(flightText, today, previous);
+    const includesStay = intent.kind === "trip" || previous?.kind === "trip";
+    intake.kind = includesStay ? "trip" : "flight";
+    intake.stayRequest = split.stay;
+    pendingFlightPreferences.current = updateFlightPreferences(continuing ? pendingFlightPreferences.current : amending ? flightPreferences.current : {}, flightText, rate);
+    setStayDraft(null);
+    setKind("flights");
+    if (question || !query) {
+      setFlightDraft(intake);
+      if (question) say("mylz", question.text);
+      return;
+    }
+
+    setFlightDraft(null);
+    flightProgress.current = null;
+    await searchAndContinue({
+      prompt: flightText || "Search flights",
+      query: { ...query, kind: "flight" },
+      flights: pendingFlightPreferences.current,
+      amendment: amending || Boolean(previous?.from && previous?.date && flightQuery),
+      recheckFlight: /\b(?:refresh|rerun|search again)\b/i.test(text) ? picked.flight : undefined,
+      stayAfterFlight: includesStay ? intake.stayRequest ?? "" : undefined,
+    });
+  }, [advanceStay, compareFlights, compareStays, flightDraft, flights, format, hotelQuery, kind, messages, picked, rate, result, say, search, searchAndContinue, showStayMatches, stayDraft, stayFilters, stays, flightOrder, stayOrder, profile, record, searchIds]);
 
   // First ask, carried over from the homepage.
   useEffect(() => {
@@ -279,16 +524,24 @@ export function ChatClient({ id }: { id: string }) {
       if (raw) {
         const saved = JSON.parse(raw);
         if (Array.isArray(saved.messages)) {
-          pendingHotel.current=typeof saved.pendingHotel === "string" ? saved.pendingHotel : null;
+          retrySearch.current = saved.retrySearch ?? null;
+          discovery.current = saved.discovery ?? null;
+          pendingFlightPreferences.current = saved.pendingFlightPreferences ?? {};
+          pendingStayPreferences.current = saved.pendingStayPreferences ?? {};
+          pendingAirportStay.current = saved.pendingAirportStay === true;
+          flightProgress.current = saved.flightProgress ?? null;
+          stayProgress.current = saved.stayProgress ?? null;
           setStayDraft(saved.stayDraft ?? null);
           setFlightDraft(saved.flightDraft ?? (saved.tripIntake ? collectFlightIntake(saved.tripIntake.prompt,travelToday()) : null));
-          flightPreferences.current = saved.flightPreferences ?? [];
+          flightPreferences.current = Array.isArray(saved.flightPreferences)
+            ? saved.flightPreferences.reduce((preferences: FlightPreferences, text: string) => updateFlightPreferences(preferences, text, rate), {})
+            : saved.flightPreferences ?? {};
           const restored:Message[]=saved.messages.filter((m:Message,i:number,all:Message[])=>!(m.role==='mylz'&&all[i-1]?.role==='mylz'&&all[i-1]?.text===m.text)).map((m:Message,i:number)=>({...m,id:i+1}));
           setMessages(restored); setResult(saved.result ?? null); setFlights(saved.flights ?? []);
           const restoredHotel = saved.hotelDatesVersion === 1 && saved.hotelQuery ? stayQuery(saved.hotelQuery) : null;
           setHotelQuery(restoredHotel);setStays(restoredHotel ? saved.stays ?? makeStays(restoredHotel) : []);
           setStayView(saved.stayView === "map" ? "map" : "list"); setStayFilters(saved.stayFilters ?? {});
-          setPicked({...saved.picked,stay:restoredHotel ? saved.picked?.stay : undefined}); setKind(saved.kind === "stays" || saved.result?.query?.kind === "hotel" ? "stays" : "flights"); setTab("chat"); setSideView(saved.sideView === "cart" ? "cart" : "results");
+          setPicked({...saved.picked,stay:restoredHotel ? saved.picked?.stay : undefined}); setKind(saved.kind === "stays" || saved.kind !== "flights" && saved.result?.query?.kind === "hotel" ? "stays" : "flights"); setTab("chat"); setSideView(saved.sideView === "cart" ? "cart" : "results");
           expiresAt.current = Number(saved.expiresAt) || Date.now();
           setSecondsLeft(Math.max(0, Math.floor((expiresAt.current - Date.now()) / 1000)));
           nextId.current = restored.length + 1;
@@ -309,13 +562,15 @@ export function ChatClient({ id }: { id: string }) {
       });
       return;
     }
+    record("message_sent");
     say("user", seed.prompt);
-    void search(seed.prompt, seed.query);
-  }, [id, say, search]);
+    if (seed.query) void searchAndContinue({ prompt: seed.prompt, query: seed.query, stayAfterFlight: seed.query.kind === "trip" ? "" : undefined });
+    else setQueue(items => [...items, seed.prompt]);
+  }, [id, rate, say, searchAndContinue, record]);
 
   useEffect(() => {
     if (!hydrated) return;
-    try { window.sessionStorage.setItem(`mylz-workspace-${id}`, JSON.stringify({flightDraft,flightPreferences:flightPreferences.current,stayDraft,messages,result,flights,picked,tab,hotelQuery,stays,stayView,kind,sideView,stayFilters,hotelDatesVersion:1,pendingHotel:pendingHotel.current,expiresAt:expiresAt.current})); } catch { /* This tab still works without persistence. */ }
+    try { window.sessionStorage.setItem(`mylz-workspace-${id}`, JSON.stringify({flightDraft,flightPreferences:flightPreferences.current,stayDraft,messages,result,flights,picked,tab,hotelQuery,stays,stayView,kind,sideView,stayFilters,hotelDatesVersion:1,flightProgress:flightDraft??flightProgress.current,stayProgress:stayDraft??stayProgress.current,pendingFlightPreferences:pendingFlightPreferences.current,pendingStayPreferences:pendingStayPreferences.current,pendingAirportStay:pendingAirportStay.current,retrySearch:retrySearch.current,discovery:discovery.current,expiresAt:expiresAt.current})); } catch { /* This tab still works without persistence. */ }
   }, [hydrated,id,flightDraft,stayDraft,messages,result,flights,picked,tab,hotelQuery,stays,stayView,kind,sideView,stayFilters]);
 
   useEffect(()=>{if(flightDraft)flightProgress.current=flightDraft;},[flightDraft]);
@@ -365,11 +620,7 @@ export function ChatClient({ id }: { id: string }) {
     return()=>{cancelAnimationFrame(frame);observer.disconnect();};
   }, [messages, searching, stayDraft, flightDraft]);
 
-  useEffect(()=>{
-    if(!hotelBookingOpen||!hotelBookingRef.current)return;
-    const frame=requestAnimationFrame(()=>scrollChatElement(hotelBookingRef.current));
-    return()=>cancelAnimationFrame(frame);
-  },[hotelBookingOpen]);
+
 
   function onSubmit(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();
@@ -379,6 +630,7 @@ export function ChatClient({ id }: { id: string }) {
   function send(value:string){
     const text=value.trim();
     if(!text)return;
+    record('message_sent');
     say('user',text);
     setDraft('');setSendSequence(sequence=>sequence+1);
     setQueue(items=>[...items,text]);
@@ -391,51 +643,111 @@ export function ChatClient({ id }: { id: string }) {
   }
 
   // Selecting an option keeps the visitor in the workspace.
-  function selectFlight(f: Flight) {
-    if (!result || secondsLeft <= 0) return;
+  function selectFlight(f: Flight, toggle = true) {
+    if (!result || Date.now() >= expiresAt.current) {
+      say("mylz", "These sample flights have expired. Refresh the search to choose an option.", false, undefined, undefined, [{ label: "Refresh flights", prompt: "Refresh flight results" }]);
+      return;
+    }
+    if (!toggle && picked.flight?.id === f.id) {
+      goToCheckout();
+      return;
+    }
     setPicked(p => ({...p, flight:p.flight?.id === f.id ? undefined : f}));
     setDetails(null);
 
-    if (picked.flight?.id !== f.id) {setSideView("cart");setTab("chat");}
+    if (picked.flight?.id !== f.id) {
+      const direct = (option: Flight) => option.stops === 0 && !option.onward?.stops;
+      telemetry.option("option_selected", "flight", f.id, direct(f), flights.some(direct) && flights.some(option => !direct(option)));
+      setSideView("cart");
+      setTab("chat");
+    }
     if (picked.flight?.id !== f.id) say("mylz", `${f.airline} to ${f.toCity} added to your trip. Explore stays or review your trip when you’re ready.`);
   }
 
-  function selectStay(stay: Stay) {setKind('stays');setFlightDraft(null);setHotelBookingOpen(false);setReviewOpen(false);setStayDetails({stay,view:"rooms"});setTab("chat");}
+  function selectStay(stay: Stay) {telemetry.option("result_card_viewed", "hotel", stay.id);setKind('stays');setFlightDraft(null);setReviewOpen(false);setStayDetails({stay,view:"rooms"});setTab("chat");}
   function confirmStay(stay: Stay) {
-    setPicked(p => ({...p,stay}));setStayDetails(null);setSideView("cart");setTab("chat");setHotelBookingOpen(true);setReviewOpen(false);
-    say("mylz",`${stay.name} added to your trip for ${stay.nights} nights. Review your selected room below, then confirm the demo booking. No real reservation will be made.`);
+    if (!hotelQuery || !stays.some(option => option.id === stay.id)) return;
+    telemetry.option("option_selected", "hotel", stay.id);
+    telemetry.beginBooking("hotel");
+    setPicked(current => ({ ...current, stay }));
+    setStayDetails(null);
+    setSideView("cart");
+    setTab("chat");
+    setReviewOpen(true);
+    say("mylz", stay.name + " added to your trip review. The room and price are samples.");
+    requestAnimationFrame(() => scrollChatElement(reviewRef.current));
   }
 
-  function openFlights(){
-    setKind('flights');setStayDraft(null);setStayDetails(null);setHotelBookingOpen(false);setReviewOpen(false);setTab('chat');
-    const intake=flightDraft??flightProgress.current??(result?.query.kind!=='hotel'&&result?.query?flightDraftFromQuery(result.query):collectFlightIntake('',travelToday()));
-    const question=flightQuestion(intake,true);
-    if(question){setFlightDraft(intake);say('mylz',question.text);}else {setFlightDraft(null);say('mylz','Your flight options are ready. What would you like to refine?',false,undefined,undefined,[{label:'Direct only',prompt:'Direct flights only'},{label:'Change dates',prompt:'Change my departure'}]);}
+  function openFlights() {
+    setKind("flights");
+    setStayDraft(null);
+    setStayDetails(null);
+    setReviewOpen(false);
+    setTab("chat");
+    const intake = flightDraft ?? flightProgress.current;
+    if (!intake && result && result.query.kind !== "hotel") {
+      say("mylz", "Your flight options are ready. What would you like to refine?", true, undefined, undefined, FLIGHT_CHOICES);
+      return;
+    }
+    const draft = intake ?? collectFlightIntake("", travelToday());
+    const question = conversationFlightQuestion(draft);
+    if (question) {
+      setFlightDraft({ ...draft, awaiting: question.step });
+      say("mylz", question.text);
+    }
   }
+
   function openStays() {
-    setKind('stays');setFlightDraft(null);setStayDetails(null);setHotelBookingOpen(false);setReviewOpen(false);setSideView('results');setTab('chat');
-    if(stayDraft||stayProgress.current){void advanceStay(stayDraft??stayProgress.current!);return;}
-    if(hotelQuery){say('mylz',`Your stays in ${stayCityName(hotelQuery)} are ready. What would you like to refine?`,false,undefined,undefined,[{label:'Luxury',prompt:'Luxury hotels'},{label:'Boutique',prompt:'Boutique stays'},{label:'Nightly budget',prompt:'Help me set a nightly budget'}]);return;}
-    void advanceStay(collectStayIntake('',travelToday(),{},result?.query));
+    setTab("chat");
+    if (stayDraft || stayProgress.current) {
+      setStayDraft(stayDraft ?? stayProgress.current);
+      send("Find stays");
+      return;
+    }
+    send("Find stays");
   }
 
-  function submitStayDates(date:string,nights:number){
-    if(!stayDraft)return;
-    const end=addDays(date,nights);
-    say("user",`Check-in ${fmtShort(date)} · Check-out ${fmtShort(end)} · ${nights} night${nights===1?"":"s"}`);
-    void advanceStay({...stayDraft,date,end,nights});
+  function submitStayDates(date: string, nights: number) {
+    if (!stayDraft) return;
+    send(`Check-in ${date}, check-out ${addDays(date, nights)}`);
   }
-  function submitStayCount(kind:"guests"|"rooms",count:number){
-    if(!stayDraft)return;
-    say("user",`${count} ${kind==='rooms'?(count===1?'room':'rooms'):(count===1?'guest':'guests')}`);
-    void advanceStay({...stayDraft,[kind==='guests'?'adults':'rooms']:count});
+
+  function clearFlightFilters() {
+    if (!result) return;
+    if (searchIds.flight) record("filters_applied", { product: "flight", filters: ["reset"] }, searchIds.flight);
+    flightPreferences.current = {};
+    setFlights(result.flights);
+    setShown(4);
+  }
+
+  function showTripOptions() {
+    setReviewOpen(false);
+    setFlightDraft(null);
+    setStayDraft(null);
+    setSideView("results");
+    setTab("chat");
+    requestAnimationFrame(() => scrollChatElement(shortlistRef.current));
+  }
+
+  function recordHotelFilter(filter: Filter, budget?: EventMeta["budget"]) {
+    if (!searchIds.hotel) return;
+    record("filters_applied", {
+      product: "hotel", filters: [filter],
+      ...(budget ? { budget, budgetScope: "stay_total" } : {}),
+    }, searchIds.hotel);
+  }
+
+  function clearStayFilters() {
+    setStayFilters({});
+    recordHotelFilter("reset");
   }
 
   function goToCheckout() {
-    if (!result || (!picked.flight && !picked.stay)) return;
-    if(picked.stay && !hotelQuery){openStays();return;}
-    if (picked.flight && !picked.stay && secondsLeft <= 0) { say("mylz", "Refresh your flight results before checkout."); return; }
-    if(picked.stay){setHotelBookingOpen(true);setTab("chat");requestAnimationFrame(()=>scrollChatElement(hotelBookingRef.current));return;}
+    if (!result || (!picked.flight && !picked.stay)) {
+      say("mylz", "Select a flight or choose a room to review your trip.");
+      return;
+    }
+    if (!reviewOpen) telemetry.beginBooking(picked.stay ? "hotel" : "flight");
     setReviewOpen(true);
     setTab("chat");
     requestAnimationFrame(() => scrollChatElement(reviewRef.current));
@@ -443,12 +755,18 @@ export function ChatClient({ id }: { id: string }) {
 
   function toggleCompareFlight(f: Flight) {
     if (compareFlights.some(item => item.id === f.id)) setCompareFlights(items => items.filter(item => item.id !== f.id));
-    else if (compareFlights.length < 3) setCompareFlights(items => [...items, f]);
+    else if (compareFlights.length < 3) {
+      if (searchIds.flight && compareFlights.length) record("options_compared", { product: "flight", count: compareFlights.length + 1 }, searchIds.flight);
+      setCompareFlights(items => [...items, f]);
+    }
     else say("mylz", "Compare up to three flights at a time. Remove one to add another.");
   }
   function toggleCompareStay(stay: Stay) {
     if (compareStays.some(item => item.id === stay.id)) setCompareStays(items => items.filter(item => item.id !== stay.id));
-    else if (compareStays.length < 3) setCompareStays(items => [...items, stay]);
+    else if (compareStays.length < 3) {
+      if (searchIds.hotel && compareStays.length) record("options_compared", { product: "hotel", count: compareStays.length + 1 }, searchIds.hotel);
+      setCompareStays(items => [...items, stay]);
+    }
     else say("mylz", "Compare up to three stays at a time. Remove one to add another.");
   }
 
@@ -515,13 +833,25 @@ export function ChatClient({ id }: { id: string }) {
   useEffect(()=>{setStaysShown(4);},[hotelQuery,stayFilters]);
 
   const activeHotelQuery = hotelQuery;
-  const visibleStays = activeHotelQuery ? filterStays(stays,activeHotelQuery,stayFilters) : stays;
+  const visibleStays = stayOrder?.options ?? stays;
 
   const latestMessage=messages[messages.length-1];
   const renderMessage=(m:Message)=>(
 m.role === "user" ? (
                 <div key={m.id} className="bubble user" data-message-id={m.id} data-role="user">
                   {m.text}
+                </div>
+              ) : m.guides ? (
+                <div key={m.id} className="ai-block" data-message-id={m.id} data-role="assistant">
+                  <div className="bubble ai"><AssistantAvatar/><p>{m.text}</p></div>
+                  <div className="ideas">{m.guides.map(guide => <article className="idea" key={guide.code}>
+                    <div className="idea-copy">
+                      <strong>{guide.city}</strong><small>{guide.feature}. {guide.detail}</small>
+                      {guide.why.length > 0 && <small>{guide.why.join(", ")}</small>}
+                      <a href={guide.url} target="_blank" rel="noopener noreferrer">{guide.source}</a>
+                      {guide.prompt && <button type="button" className="btn-dark sm" onClick={() => send(guide.prompt)}>Plan this trip</button>}
+                    </div>
+                  </article>)}</div>
                 </div>
               ) : m.ideas ? (
                 <div key={m.id} className="ai-block" data-message-id={m.id} data-role="assistant">
@@ -539,7 +869,7 @@ m.role === "user" ? (
                           <small>{idea.line}</small>
                           <small className="idea-dates"><CalendarIcon size={13} /> {fmtShort(idea.out)} – {fmtShort(idea.back)}</small>
                           <div className="idea-action">
-                            <span><b>{format(idea.fromGBP)}</b> return</span>
+                            <span><b>{format(idea.fromGBP)}</b> sample return</span>
                             <button type="button" className="btn-dark sm" onClick={() => send(idea.prompt)}>
                               Plan this <FlyIcon />
                             </button>
@@ -553,22 +883,28 @@ m.role === "user" ? (
                 <div key={m.id} className="bubble ai" data-message-id={m.id} data-role="assistant">
                   <AssistantAvatar/>
                   <p>{m.text}</p>
-                  {m.id===latestMessage?.id&&!hotelBookingOpen&&(flightDraft?<><FlightContext draft={flightDraft} onEdit={startDraft} onReply={send}/><FlightSuggestions draft={flightDraft} onReply={send}/></>:stayDraft?<><StaySuggestions draft={stayDraft} format={format} onReply={send}/>{m.stayStep==='dates'&&<details className="stay-optional-calendar"><summary>Use a calendar instead</summary><StayDatesInChat initialDate={stayDraft.date} initialNights={stayDraft.nights} onSubmit={submitStayDates}/></details>}</>:<ReplyChips choices={m.suggestions??[]} onReply={send}/>)}
+                  {m.support && <a className="link-btn" href="https://gomylz.com/">Open GoMylz</a>}
+                  {m.id === latestMessage?.id && (
+                    m.suggestions?.length ? <ReplyChips choices={m.suggestions} onReply={send}/>
+                    : flightDraft ? <><FlightContext draft={flightDraft} onEdit={startDraft} onReply={send}/><FlightSuggestions draft={flightDraft} onReply={send}/></>
+                    : stayDraft ? <><StaySuggestions draft={stayDraft} format={format} onReply={send}/>{m.stayStep === "dates" && !stayDraft.dateTarget && <details className="stay-optional-calendar"><summary>Use a calendar instead</summary><StayDatesInChat initialDate={stayDraft.date} initialNights={stayDraft.nights} onSubmit={submitStayDates}/></details>}</>
+                    : null
+                  )}
                 </div>
               )
   );
   const resultsMessageId=[...messages].reverse().find(m=>m.role==='mylz'&&m.toResults)?.id;
   const renderResults=()=>searching||flightDraft||stayDraft?null:<>
             {!flightDraft && kind==='flights' && result?.query.kind!=="hotel" && result?.query && <FlightContext draft={flightDraftFromQuery(result.query)} onEdit={startDraft} onReply={send}/> }
-            {result && !searching && !flightDraft && <div className="commerce-mode-bar" role="group" aria-label="Explore your trip"><button type="button" className="link-btn" onClick={()=>startDraft(result.query.kind === "hotel" ? "Change my stay dates to " : "Change my departure to ")}>Edit trip details</button><button type="button" className="link-btn" onClick={()=>scrollChatElement(compareRef.current)}>Compare ({compareFlights.length + compareStays.length})</button></div>}
+            {result && !searching && !flightDraft && <div className="commerce-mode-bar" role="group" aria-label="Explore your trip"><button type="button" className="link-btn" onClick={()=>startDraft(kind === "stays" ? "Change my check-in to " : "Change my departure to ")}>Edit trip details</button><button type="button" className="link-btn" onClick={()=>send(kind === "stays" ? "Compare hotels" : "Compare flights")}>Compare ({compareFlights.length + compareStays.length})</button></div>}
             <div ref={compareRef}>{!flightDraft&&!stayDraft&&<Comparison flights={compareFlights} stays={compareStays} query={hotelQuery} format={format} onFlight={selectFlight} onStay={selectStay} onRemoveFlight={id=>setCompareFlights(items=>items.filter(f=>f.id!==id))} onRemoveStay={id=>setCompareStays(items=>items.filter(s=>s.id!==id))} onClear={()=>{setCompareFlights([]);setCompareStays([]);}}/>}</div>
 
             {!searching && !flightDraft && !stayDraft && kind==='flights' && result && flights.length > 0 && <div className="conversation-flights" ref={shortlistRef}>
               <button type="button" className="flight-results-toggle" aria-expanded={flightsExpanded} aria-controls="saved-flight-results" onClick={()=>setFlightsExpanded(value=>!value)}><span><strong>Flights{q ? ` · ${q.from?.code ?? ""} → ${q.to.code}` : ""}</strong><small>{flights.length} options · {q && fmtShort(q.date)} · {q && travellersText(q)}</small></span><span>{flightsExpanded?"Minimize":"Maximize"}{flightsExpanded?<ChevronLeftIcon/>:<ChevronRightIcon/>}</span></button>
               <div id="saved-flight-results" className="saved-flight-results" hidden={!flightsExpanded}>
-              <div className="conversation-results-heading"><p>Sample prices include taxes</p></div>
-              {flights.slice(0,shown).map((f) => <article key={f.id} className="inline-flight compact-flight">
-                <div className="compact-flight-head"><div><span className="airline-monogram">{f.flightNo.slice(0,2)}</span><strong>{f.airline}</strong><small>{f.cabin}</small></div><div><strong>{format(f.priceGBP)}</strong><small>Trip total</small></div></div>
+              <div className="conversation-results-heading" data-mylz-search={searchIds.flight} data-mylz-product="flight" data-mylz-count={flights.length}><p>Sample prices include taxes</p></div>
+              {flightOrder.options.slice(0,shown).map((f, position) => <article key={f.id} data-mylz-search={searchIds.flight} data-mylz-product="flight" data-mylz-option={f.id} data-mylz-cabin={f.cabin} data-mylz-nonstop={!f.stops && !f.onward?.stops} className="inline-flight compact-flight">
+                <div className="compact-flight-head"><div><span className="airline-monogram">{f.flightNo.slice(0,2)}</span><strong>{position + 1}. {f.airline}</strong><small>{f.cabin}</small></div><div><strong>{format(f.priceGBP)}</strong><small>Sample trip total</small></div></div>
                 <div className="compact-flight-route"><div><strong>{f.depTime}</strong><span>{f.fromCode}</span></div><span>{fmtDuration(f.durationMin)} · {f.stops ? "1 stop" : "Direct"}</span><div><strong>{f.arrTime}</strong><span>{f.toCode}{f.arrDate!==f.depDate?" +1":""}</span></div></div>
                 <div className="compact-flight-foot"><small>{fmtShort(f.depDate)} · {q && travellersText(q)}</small><div><button type="button" className="link-btn" aria-pressed={compareFlights.some(item=>item.id===f.id)} onClick={()=>toggleCompareFlight(f)}>{compareFlights.some(item=>item.id===f.id)?"Remove comparison":"Compare"}</button><button className="btn-dark sm" type="button" disabled={expired} onClick={()=>selectFlight(f)}>{expired?"Expired":picked.flight?.id===f.id?"Selected · remove":"Select flight"}</button></div></div>
                 <button type="button" className="link-btn flight-detail-action" onClick={()=>setDetails(f)}>View Details</button>
@@ -578,18 +914,18 @@ m.role === "user" ? (
               </div>
             </div>}
             {!searching && !flightDraft && !stayDraft && kind === "stays" && hotelQuery && <div className="conversation-stays">
-              <div className="conversation-results-heading"><p>{visibleStays.length} sample stays · {stayCityName(hotelQuery)} · {fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)} · {hotelQuery.rooms ?? 1} room{hotelQuery.rooms === 1 ? "" : "s"}</p></div>
-              {visibleStays.slice(0,staysShown).map(stay=><StayCard key={stay.id} stay={stay} query={hotelQuery} format={format} onRooms={()=>selectStay(stay)} onDetails={()=>setStayDetails({stay,view:"details"})} selected={picked.stay?.id===stay.id} onCompare={()=>toggleCompareStay(stay)} compared={compareStays.some(item=>item.id===stay.id)}/>)}
+              <div className="conversation-results-heading" data-mylz-search={searchIds.hotel} data-mylz-product="hotel" data-mylz-count={visibleStays.length}><p>{visibleStays.length} sample stays · {stayCityName(hotelQuery)} · {fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)} · {hotelQuery.rooms ?? 1} room{hotelQuery.rooms === 1 ? "" : "s"}</p></div>
+              {visibleStays.slice(0,staysShown).map((stay, position)=><StayCard optionNumber={position + 1} key={stay.id} analyticsSearch={searchIds.hotel} stay={stay} query={hotelQuery} format={format} onRooms={()=>selectStay(stay)} onDetails={()=>setStayDetails({stay,view:"details"})} selected={picked.stay?.id===stay.id} onCompare={()=>toggleCompareStay(stay)} compared={compareStays.some(item=>item.id===stay.id)}/>)}
               {staysShown < visibleStays.length && <button type="button" className="btn-outline see-all-flights" onClick={()=>setStaysShown(count=>Math.min(count+4,visibleStays.length))}>View More · {Math.min(4,visibleStays.length-staysShown)} more stays</button>}
             </div>}
-            {!searching && result && flights.length === 0 && result.query.kind !== "hotel" && <div className="bubble ai"><AssistantAvatar/>No flights match the current filters. <button type="button" className="link-btn" onClick={() => setFlights(result.flights)}>Clear filters</button></div>}
+            {!searching && result && flights.length === 0 && result.query.kind !== "hotel" && <div className="bubble ai"><AssistantAvatar/>No flights match the current filters. <button type="button" className="link-btn" onClick={clearFlightFilters}>Clear filters</button></div>}
   </>;
 
   return (
     <div className={`${ui.workspace} chat-col`} ref={workspaceRef} data-cart={Boolean(picked.flight || picked.stay)}>
       <header className="chat-app-header">
         <div><button type="button" className="chat-icon-button" aria-label="Open chat history" aria-expanded={historyOpen} onClick={()=>{setTab("chat");setHistoryOpen(true);}}><Menu size={21}/></button><Link href="/" aria-label="Mylz home"><img src={LOGO.src} width={85} height={30} alt="mylz"/></Link></div>
-        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Review trip, ${[picked.flight,picked.stay].filter(Boolean).length} selections`} aria-expanded={reviewOpen} onClick={()=>{setHistoryOpen(false);goToCheckout();}}><ShoppingBag size={20}/><span aria-live="polite">{[picked.flight,picked.stay].filter(Boolean).length}</span></button><button type="button" className="chat-icon-button" aria-label="Profile and sign in" title="Profile" aria-haspopup="dialog" onClick={()=>{setHistoryOpen(false);setTab("chat");setLogin("entry");}}><UserRound size={20}/></button></div>
+        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Review trip, ${[picked.flight,picked.stay].filter(Boolean).length} selections`} aria-expanded={reviewOpen} onClick={()=>{setHistoryOpen(false);goToCheckout();}}><ShoppingBag size={20}/><span aria-live="polite">{[picked.flight,picked.stay].filter(Boolean).length}</span></button><button type="button" className="chat-icon-button" aria-label="Profile and sign in" title="Profile" aria-haspopup="dialog" onClick={()=>{setHistoryOpen(false);setTab("chat");setLogin("entry");}}><UserRound size={20}/></button><TravelPreferences preferences={profile} currency={currency} rate={rate} onSave={saveProfile}/></div>
       </header>
       {historyOpen && <div className="chat-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryOpen(false);}}><aside className="chat-history-drawer" role="dialog" aria-modal="true" aria-label="Chat history"><header><h2>Your conversations</h2><button type="button" className="chat-icon-button" aria-label="Close chat history" onClick={()=>setHistoryOpen(false)}><CloseIcon/></button></header><button type="button" className="btn-dark" onClick={()=>router.push(createChat(""))}><Plus size={16}/>New chat</button><nav aria-label="Previous conversations">{history.length?history.map(chat=><Link key={chat.id} href={`/chat/${chat.id}`} aria-current={chat.id===id?"page":undefined} onClick={()=>setHistoryOpen(false)}><MessageSquare size={16}/><span>{chat.title}</span></Link>):<p>Your conversations in this browser tab will appear here.</p>}</nav></aside></div>}
       {tab==="results" && sideView==="cart" && <button type="button" className="chat-cart-backdrop" aria-label="Close cart" onClick={()=>setTab("chat")}/>}
@@ -624,13 +960,12 @@ m.role === "user" ? (
 
             {(picked.flight || picked.stay) && !stayDraft && !flightDraft && <div className="conversation-trip" aria-label="Your trip summary">
               <div><strong>Your trip</strong><span>{picked.flight && `${picked.flight.fromCode} → ${picked.flight.toCode} · ${format(picked.flight.priceGBP)}`}</span>{picked.stay && <span>{picked.stay.name} · {picked.stay.nights} nights</span>}</div>
-              <div>{picked.flight && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,flight:undefined}));}}>Remove flight</button>}{picked.stay && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,stay:undefined}));}}>Remove stay</button>}{picked.flight && <button type="button" className="btn-outline sm" onClick={openStays}>Explore stays <BedIcon size={15}/></button>}<button type="button" className="btn-dark sm" disabled={Boolean(picked.flight)&&!picked.stay&&expired} onClick={goToCheckout}>{picked.stay?'Book Hotel':'Review flight'} · {format(picked.stay?picked.stay.pricePerNightGBP*picked.stay.nights:tripTotal)}</button></div>
+              <div>{picked.flight && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,flight:undefined}));}}>Remove flight</button>}{picked.stay && <button type="button" className="link-btn" onClick={()=>{setPicked(p=>({...p,stay:undefined}));}}>Remove stay</button>}{picked.flight && <button type="button" className="btn-outline sm" onClick={openStays}>Explore stays <BedIcon size={15}/></button>}<button type="button" className="btn-dark sm" onClick={goToCheckout}>Review trip · {format(tripTotal)}</button></div>
             </div>}
 
-            {result && <div ref={reviewRef} hidden={!reviewOpen || (!picked.flight && !picked.stay)}><BookingReview flight={picked.flight} stay={picked.stay} query={result.query} hotelQuery={hotelQuery} format={format} expired={Boolean(picked.flight)&&expired} onEdit={()=>{setReviewOpen(false);setKind(picked.flight?'flights':'stays');scrollChatElement(shortlistRef.current);}}/></div>}
+            {result && reviewOpen && (picked.flight || picked.stay) && <div ref={reviewRef}><BookingReview flight={picked.flight} stay={picked.stay} query={result.query} hotelQuery={hotelQuery} format={format} expired={Boolean(picked.flight)&&expired} onRefreshFlight={()=>send("Refresh flight results")} onRefreshStay={picked.stay ? ()=>send("Refresh stay results") : undefined} onEdit={()=>{setKind(picked.flight ? "flights" : "stays");showTripOptions();}}/></div>}
 
       <div ref={stayDetailsRef}>{stayDetails && activeHotelQuery && <StayDetails key={`${stayDetails.stay.id}-${stayDetails.view}`} stay={stayDetails.stay} query={activeHotelQuery} format={format} initialView={stayDetails.view} onClose={()=>setStayDetails(null)} onBook={confirmStay}/>}</div>
-            {hotelBookingOpen && picked.stay && activeHotelQuery && !stayDraft && <div ref={hotelBookingRef}><DemoHotelBooking key={JSON.stringify([picked.stay,activeHotelQuery])} stay={picked.stay} query={activeHotelQuery} format={format} onEdit={()=>{setHotelBookingOpen(false);selectStay(picked.stay!);}} onEditTrip={prompt=>{setKind('stays');setFlightDraft(null);setHotelBookingOpen(false);startDraft(prompt);}} onReturn={reference=>{setHotelBookingOpen(false);setKind('stays');startDraft('');if(reference)say('mylz',`Demo booking ${reference} for ${picked.stay!.name} is complete. No real reservation or payment was made. Your trip stays here if you want to compare more options.`);}}/></div>}
 
           </div>
           <form className="chat-form" onSubmit={onSubmit}>
@@ -678,7 +1013,7 @@ m.role === "user" ? (
           {picked.flight && <div className="cart-item"><span className="cart-item-icon"><FlyIcon/></span><div><small>FLIGHT</small><strong>{picked.flight.fromCode} → {picked.flight.toCode}</strong><span>{picked.flight.airline} · {fmtShort(picked.flight.depDate)}</span><span>{picked.flight.depTime}–{picked.flight.arrTime} · {fmtDuration(picked.flight.durationMin)} · {picked.flight.stops ? "1 stop" : "Direct"}</span><span className="cart-item-price">{format(picked.flight.priceGBP)} <small>· {q && travellersText(q)}</small></span></div><button type="button" className="cart-remove" aria-label="Remove flight from cart" onClick={() => setPicked(p=>({...p,flight:undefined}))}><CloseIcon size={15}/></button></div>}
           {picked.stay && <div className="cart-item"><span className="cart-item-icon"><BedIcon size={18}/></span><div><small>STAY</small><strong>{picked.stay.name}</strong><span>{picked.stay.booking ? `${picked.stay.booking.roomName} · ${picked.stay.booking.rateName} · ` : ""}{picked.stay.nights} nights · {hotelQuery ? stayCityName(hotelQuery) : destCity}</span>{hotelQuery && <span>{fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)} · {travellersText(hotelQuery)}</span>}<span className="cart-item-price">{format(picked.stay.pricePerNightGBP*picked.stay.nights)} <small>· {picked.stay.nights} nights</small></span></div><button type="button" className="cart-remove" aria-label="Remove stay from cart" onClick={() => setPicked(p=>({...p,stay:undefined}))}><CloseIcon size={15}/></button></div>}
         </div>
-        {(picked.flight || picked.stay) ? <div className="cart-checkout"><h3>Price summary</h3><dl className="cart-breakdown">{picked.flight && <div><dt>Flights</dt><dd>{format(picked.flight.priceGBP)}</dd></div>}{picked.stay && <div><dt>Stay · {picked.stay.nights} nights</dt><dd>{format(picked.stay.pricePerNightGBP*picked.stay.nights)}</dd></div>}</dl><div className="cart-total" aria-live="polite"><small>Estimated total</small><strong>{format(tripTotal)}</strong></div><button type="button" className="btn-dark" disabled={Boolean(picked.flight) && !picked.stay && expired} onClick={goToCheckout}>Go to Checkout <FlyIcon/></button><button type="button" className="cart-continue" onClick={()=>setTab("chat")}>Continue browsing</button></div> : <div className="cart-empty"><p>Your cart is empty.</p><button type="button" className="btn-outline sm" onClick={() => {if(result)setSideView("results");else setTab("chat");}}>Browse results</button></div>}
+        {(picked.flight || picked.stay) ? <div className="cart-checkout"><h3>Price summary</h3><dl className="cart-breakdown">{picked.flight && <div><dt>Flights</dt><dd>{format(picked.flight.priceGBP)}</dd></div>}{picked.stay && <div><dt>Stay · {picked.stay.nights} nights</dt><dd>{format(picked.stay.pricePerNightGBP*picked.stay.nights)}</dd></div>}</dl><div className="cart-total" aria-live="polite"><small>Estimated total</small><strong>{format(tripTotal)}</strong></div><button type="button" className="btn-dark" onClick={goToCheckout}>Review trip <FlyIcon/></button><button type="button" className="cart-continue" onClick={()=>setTab("chat")}>Continue browsing</button></div> : <div className="cart-empty"><p>Your cart is empty.</p><button type="button" className="btn-outline sm" onClick={() => {if(result)setSideView("results");else setTab("chat");}}>Browse results</button></div>}
         {picked.stay?.booking && <p className="cart-local-tax">Estimated {format(picked.stay.booking.cityTaxGBP)} city tax paid at the hotel.</p>}
         {picked.flight && expired && <p className="cart-expired">Refresh flight results to continue.</p>}
       </section>) : <>
@@ -751,9 +1086,12 @@ m.role === "user" ? (
                 </button>
               </div>
 
-              <div className="results-meta">
+              <div className="results-meta"
+                data-mylz-search={kind === "flights" ? searchIds.flight : searchIds.hotel}
+                data-mylz-product={kind === "flights" ? "flight" : "hotel"}
+                data-mylz-count={kind === "flights" ? flights.length : visibleStays.length}>
                 <p>
-                  {kind === "flights" ? `We found (${flights.length}) flights for your trip.` : hotelQuery ? `Explore ${visibleStays.length} stay${visibleStays.length===1?"":"s"} for your destination.` : "Enter your hotel dates to see available stays."}
+                  {kind === "flights" ? `We found (${flights.length}) flights for your trip.` : hotelQuery ? `Explore ${visibleStays.length} stay${visibleStays.length===1?"":"s"} for your destination.` : "Enter your hotel dates to see sample stays."}
                   <span>
                     {kind === "flights" ? `${q.cabin} · ${travellersText(q)} · ${tripLabel}` : hotelQuery ? `${travellersText(hotelQuery)} · ${fmtShort(hotelQuery.date)} to ${fmtShort(hotelQuery.returnDate!)}` : "Hotel dates haven’t been selected."}
                   </span>
@@ -761,18 +1099,21 @@ m.role === "user" ? (
                 <small className="expires">{kind === "stays" ? "Sample stays" : expired ? "Sample results expired" : `Sample results · ${clock}`}</small>
               </div>
 
+              {(kind === "flights" ? flightOrder.reasons : stayOrder?.reasons)?.length ? <p className="muted">
+                Top sample option matches {(kind === "flights" ? flightOrder.reasons : stayOrder?.reasons)?.join(", ")}.
+              </p> : null}
               <div className="workspace-filters">
                 <span>{kind === "flights" ? `${q.cabin} · ${travellersText(q)}` : `Hotels in ${hotelQuery ? stayCityName(hotelQuery) : destCity}`}</span>
-                {kind === "flights" && <button type="button" onClick={() => { setFlights(result.flights); setShown(4); }}>Clear filters</button>}
-                {expired && kind === "flights" && <button type="button" onClick={() => void search("Refresh these trip options", q)}>Refresh results</button>}
+                {kind === "flights" && <button type="button" onClick={clearFlightFilters}>Clear filters</button>}
+                {expired && kind === "flights" && <button type="button" onClick={() => send("Refresh flight results")}>Refresh results</button>}
               </div>
-              {kind === "flights" && flights.length === 0 && <div className="workspace-empty"><h3>No flights match these filters.</h3><p>Try removing a filter to see more options.</p><button type="button" className="btn-outline sm" onClick={() => setFlights(result.flights)}>Show all flights</button></div>}
+              {kind === "flights" && flights.length === 0 && <div className="workspace-empty"><h3>No flights match these filters.</h3><p>Try removing a filter to see more options.</p><button type="button" className="btn-outline sm" onClick={clearFlightFilters}>Show all flights</button></div>}
 
               {kind === "flights" &&
-                flights.map((f) => (
-                  <article key={f.id} className={`clean-flight${picked.flight?.id === f.id ? " is-picked" : ""}`}>
-                    <div className="clean-flight-heading"><span className="airline-monogram" aria-hidden="true">{f.flightNo.slice(0,2)}</span><strong>{f.airline}</strong><small>{f.cabin} · {fmtShort(f.depDate)}</small></div>
-                    <div className="clean-flight-body"><div className="clean-route"><div><strong>{f.depTime}</strong><small>{f.fromCode}</small></div><span><small>{fmtDuration(f.durationMin)}</small><i/><small>{f.stops ? "1 stop" : "Nonstop"}</small></span><div><strong>{f.arrTime}</strong><small>{f.toCode}{f.arrDate!==f.depDate ? " · +1 day" : ""}</small></div></div><div className="clean-price"><strong>{format(f.priceGBP)}</strong><small>Trip total</small></div></div>
+                flightOrder.options.map((f, position) => (
+                  <article key={f.id} data-mylz-search={searchIds.flight} data-mylz-product="flight" data-mylz-option={f.id} data-mylz-cabin={f.cabin} data-mylz-nonstop={!f.stops && !f.onward?.stops} className={`clean-flight${picked.flight?.id === f.id ? " is-picked" : ""}`}>
+                    <div className="clean-flight-heading"><span className="airline-monogram" aria-hidden="true">{f.flightNo.slice(0,2)}</span><strong>{position + 1}. {f.airline}</strong><small>{f.cabin} · {fmtShort(f.depDate)}</small></div>
+                    <div className="clean-flight-body"><div className="clean-route"><div><strong>{f.depTime}</strong><small>{f.fromCode}</small></div><span><small>{fmtDuration(f.durationMin)}</small><i/><small>{f.stops ? "1 stop" : "Nonstop"}</small></span><div><strong>{f.arrTime}</strong><small>{f.toCode}{f.arrDate!==f.depDate ? " · +1 day" : ""}</small></div></div><div className="clean-price"><strong>{format(f.priceGBP)}</strong><small>Sample trip total</small></div></div>
                     {f.onward && <small className="clean-onward">Then {f.onward.fromCode} → {f.onward.toCode} · {fmtShort(f.onward.depDate)}</small>}
                     <div className="clean-flight-actions"><button type="button" className="link-btn" onClick={()=>setDetails(f)}>View Details <ChevronRightIcon/></button><button type="button" className="btn-dark sm" disabled={expired} onClick={()=>selectFlight(f)}>{expired ? "Expired" : picked.flight?.id===f.id ? "Remove" : "Add to cart"}</button></div>
                   </article>
@@ -781,12 +1122,17 @@ m.role === "user" ? (
 
 
               {kind === "stays" && !hotelQuery && <div className="workspace-empty hotel-dates-needed"><h3>When would you like to stay?</h3><p>Tell Mylz your check-in date and checkout date or number of nights. We’ll keep your flight search unchanged.</p><button type="button" className="btn-outline sm" onClick={()=>{openStays();if(window.innerWidth <= 900) setTab("chat");}}>Enter dates in chat</button></div>}
-              {kind === "stays" && hotelQuery && <div className="hotel-filter-bar"><button className="btn-outline sm" type="button" aria-expanded={stayFiltersOpen} onClick={()=>setStayFiltersOpen(!stayFiltersOpen)}>Filters {Object.values(stayFilters).filter(Boolean).length || ""}</button>{Object.values(stayFilters).some(Boolean)&&<button type="button" className="link-btn" onClick={()=>setStayFilters({})}>Clear filters</button>}</div>}
-              {kind === "stays" && hotelQuery && stayFiltersOpen && <div className="hotel-filter-inputs"><label>Stars<select value={stayFilters.stars??""} onChange={e=>setStayFilters(f=>({...f,stars:Number(e.target.value)||undefined}))}><option value="">Any rating</option>{[3,4,5].map(n=><option key={n} value={n}>{n} stars</option>)}</select></label><label>Max total ({format(0).replace(/[\d.,\s]/g,"")})<input type="number" min="1" value={stayFilters.maxTotal?Math.round(stayFilters.maxTotal*rate):""} onChange={e=>setStayFilters(f=>({...f,maxTotal:e.target.value?Number(e.target.value)/rate:undefined}))}/></label><label><input type="checkbox" checked={stayFilters.breakfast??false} onChange={e=>setStayFilters(f=>({...f,breakfast:e.target.checked}))}/>Breakfast available</label><label><input type="checkbox" checked={stayFilters.freeCancellation??false} onChange={e=>setStayFilters(f=>({...f,freeCancellation:e.target.checked}))}/>Free cancellation</label></div>}
+              {kind === "stays" && hotelQuery && <div className="hotel-filter-bar"><button className="btn-outline sm" type="button" aria-expanded={stayFiltersOpen} onClick={()=>setStayFiltersOpen(!stayFiltersOpen)}>Filters {Object.values(stayFilters).filter(Boolean).length || ""}</button>{Object.values(stayFilters).some(Boolean)&&<button type="button" className="link-btn" onClick={clearStayFilters}>Clear filters</button>}</div>}
+              {kind === "stays" && hotelQuery && stayFiltersOpen && <div className="hotel-filter-inputs"><label>Stars<select value={stayFilters.stars??""} onChange={e=>{setStayFilters(f=>({...f,stars:Number(e.target.value)||undefined}));recordHotelFilter(e.target.value ? "stars" : "reset");}}><option value="">Any rating</option>{[3,4,5].map(n=><option key={n} value={n}>{n} stars</option>)}</select></label><label>Max total ({format(0).replace(/[\d.,\s]/g,"")})<input type="number" min="1" value={stayFilters.maxTotal?Math.round(stayFilters.maxTotal*rate):""} onFocus={e=>{budgetBeforeEdit.current=e.currentTarget.value;}} onChange={e=>setStayFilters(f=>({...f,maxTotal:e.target.value?Number(e.target.value)/rate:undefined}))} onBlur={e=>{
+                if (e.currentTarget.value === budgetBeforeEdit.current) return;
+                const amount = Number(e.currentTarget.value);
+                if (!e.currentTarget.value) recordHotelFilter("reset");
+                else if (amount > 0) recordHotelFilter("price", budgetBand(amount / rate));
+              }}/></label><label><input type="checkbox" checked={stayFilters.breakfast??false} onChange={e=>{setStayFilters(f=>({...f,breakfast:e.target.checked}));recordHotelFilter(e.target.checked ? "breakfast" : "reset");}}/>Breakfast available</label><label><input type="checkbox" checked={stayFilters.freeCancellation??false} onChange={e=>{setStayFilters(f=>({...f,freeCancellation:e.target.checked}));recordHotelFilter(e.target.checked ? "refundable" : "reset");}}/>Free cancellation</label></div>}
               {kind === "stays" && hotelQuery && <div className="stay-view-toolbar"><span>Change location in chat — your flights stay saved.</span><div role="group" aria-label="Hotel view"><button type="button" aria-pressed={stayView === "list"} onClick={() => setStayView("list")}>List</button><button type="button" aria-pressed={stayView === "map"} onClick={() => setStayView("map")}>Map</button></div></div>}
               {kind === "stays" && stayView === "map" && hotelQuery && <StayMap stays={visibleStays} query={hotelQuery} format={format} onSelect={selectStay} onDetails={stay=>setStayDetails({stay,view:"details"})} selectedId={picked.stay?.id}/>}
-              {kind === "stays" && stayView === "list" && activeHotelQuery && visibleStays.map(stay => <StayCard key={stay.id} stay={stay} query={activeHotelQuery} format={format} selected={picked.stay?.id === stay.id} onDetails={()=>setStayDetails({stay,view:"details"})} onRooms={()=>selectStay(stay)} onCompare={()=>toggleCompareStay(stay)} compared={compareStays.some(item=>item.id===stay.id)}/>)}
-              {kind === "stays" && hotelQuery && !visibleStays.length && <div className="workspace-empty"><h3>No stays match.</h3><p>Try fewer filters or a higher budget.</p><button type="button" className="btn-outline sm" onClick={()=>setStayFilters({})}>Clear hotel filters</button></div>}
+              {kind === "stays" && stayView === "list" && activeHotelQuery && visibleStays.map((stay, position) => <StayCard optionNumber={position + 1} key={stay.id} analyticsSearch={searchIds.hotel} stay={stay} query={activeHotelQuery} format={format} selected={picked.stay?.id === stay.id} onDetails={()=>setStayDetails({stay,view:"details"})} onRooms={()=>selectStay(stay)} onCompare={()=>toggleCompareStay(stay)} compared={compareStays.some(item=>item.id===stay.id)}/>)}
+              {kind === "stays" && hotelQuery && !visibleStays.length && <div className="workspace-empty"><h3>No stays match.</h3><p>Try fewer filters or a higher budget.</p><button type="button" className="btn-outline sm" onClick={clearStayFilters}>Clear hotel filters</button></div>}
 
             </>
           )}
@@ -817,6 +1163,7 @@ m.role === "user" ? (
               Continue as guest
             </button>
             <small>Preview search uses sample inventory.</small>
+            <AnalyticsConsent enabled={telemetry.enabled} onChange={telemetry.changeConsent}/>
           </div>
         </div>
       )}
