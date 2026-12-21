@@ -89,7 +89,7 @@ export function ReviewWall() {
       className="dawn-reviews"
       role="region"
       aria-roledescription="carousel"
-      aria-label="Sample customer reviews"
+      aria-label="Illustrative traveller stories"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") {

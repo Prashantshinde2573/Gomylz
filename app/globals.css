@@ -5,32 +5,44 @@
    ========================================================================= */
 
 :root {
-  /* Brand colours (from gomylz.com) */
-  --navy: #0b1729;
+  /* Brand colours from the Mylz colour sheet. */
+  --mylz-teal: #00c4cc;
+  --mylz-navy: #0b1729;
+  --mylz-deep-navy: #06172a;
+  --mylz-footer-navy: #03101d;
+  --mylz-white: #ffffff;
+  --mylz-aqua: #a9f3f6;
+  --mylz-chat: #1a283b;
+  --mylz-placeholder: #c4ccd6;
+  --mylz-muted: #aeb8c5;
+  --mylz-footer-grey: #8493a3;
+
+  /* Semantic colours for the existing light and dark surfaces. */
+  --navy: var(--mylz-navy);
   --card-tint: linear-gradient(145deg, color-mix(in srgb, var(--navy) 8%, var(--ground)), var(--ground));
   --card-photo-gradient: linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--navy) 64%, transparent) 73%, var(--navy) 100%);
   --navy-2: var(--navy-deep);
-  --navy-deep: #06172a;
-  --ink: #03101d;
-  --cyan: #00c4cc;
+  --navy-deep: var(--mylz-deep-navy);
+  --ink: var(--mylz-footer-navy);
+  --cyan: var(--mylz-teal);
   --cyan-hover: var(--ice);
   /* Action foreground and surface must change as a pair in every state. */
-  --action-fill: var(--navy-deep);
-  --action-ink: var(--white);
-  --action-hover-fill: #183149;
-  --action-hover-ink: var(--white);
+  --action-fill: var(--cyan);
+  --action-ink: var(--navy-deep);
+  --action-hover-fill: var(--ice);
+  --action-hover-ink: var(--navy-deep);
   --action-transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-  --teal: #07868b;
-  --ice: #a9f3f6;
-  --mist: #dffbfc;
-  --ground: #f7f8f7;
-  --white: #ffffff;
-  --slate: #4f5e6b;
-  --fog: #aeb8c5;
-  --line: #e6eeee;
+  --teal: color-mix(in srgb, var(--cyan) 48%, var(--navy-deep));
+  --ice: var(--mylz-aqua);
+  --mist: color-mix(in srgb, var(--ice) 42%, var(--white));
+  --ground: color-mix(in srgb, var(--navy) 3%, var(--white));
+  --white: var(--mylz-white);
+  --slate: color-mix(in srgb, var(--mylz-muted) 44%, var(--navy));
+  --fog: var(--mylz-muted);
+  --line: color-mix(in srgb, var(--mylz-muted) 32%, var(--white));
   --panel: var(--ground);
-  --aqua: #d7f7f8;
-  --muted: #8493a3;
+  --aqua: var(--ice);
+  --muted: var(--mylz-footer-grey);
 
   /* Supporting body copy: shared across homepage sections. */
   --text-small: 16px;
@@ -268,9 +280,9 @@ mark {
   color: var(--navy);
 }
 
-/* Dark-filled actions share one foreground/surface pair site-wide. */
+/* Primary actions share one foreground and surface pair site-wide. */
 .btn-dark {
-  background: var(--navy);
+  background: var(--action-fill);
   color: var(--action-ink);
 }
 
@@ -5150,8 +5162,7 @@ main h2 {
 }
 
 
-/* Shared primary action states. Keep the foreground paired with the dark fill,
-   including inside components that override only the background. */
+/* Shared primary action states keep the foreground paired with the fill. */
 :is(.nav-cta, .nav .new-chat, .search-card .search-btn, .btn-accent, .lets-go, .go, .trip-bar .btn-accent),
 .preview-steps button[aria-pressed="true"] {
   background: var(--action-fill);
@@ -5166,13 +5177,13 @@ main h2 {
 }
 
 .nav.is-over-hero .nav-link.signin {
-  background: var(--white);
+  background: var(--action-fill);
   color: var(--navy-deep);
   border-radius: 999px;
 }
 
 .nav.is-over-hero .nav-link.signin:hover {
-  background: var(--mist);
+  background: var(--action-hover-fill);
   color: var(--navy-deep);
 }
 
@@ -9628,8 +9639,8 @@ main h2 {
 }
 
 :is(.footer, .footer-journey) .cta-form .go {
-  background: var(--navy-deep);
-  color: var(--white);
+  background: var(--action-fill);
+  color: var(--action-ink);
 }
 
 :is(.footer, .footer-journey) .cta-form .go:is(:hover, :active, :focus-visible) {
@@ -9790,10 +9801,6 @@ main h2 {
   line-height: 1.3;
 }
 .footer-airline-actions > a { color: var(--white); }
-.footer-airline-actions > .btn-accent {
-  --action-fill: var(--white);
-  --action-ink: var(--navy-deep);
-}
 .footer-airline-actions > :is(.btn-accent, .btn-outline):focus-visible {
   outline: 2px solid var(--ice);
   outline-offset: 4px;
@@ -9954,7 +9961,7 @@ main h2 {
   min-width: 0;
 }
 
-/* One motion treatment for every dark-filled action, including icon actions. */
+/* One motion treatment for shared actions, including icon actions. */
 :is(.nav-cta, .nav .new-chat, .search-card .search-btn, .btn-dark, .btn-accent, .lets-go, .go, .trip-bar .btn-accent) {
   transition: var(--action-transition);
 }
@@ -10279,19 +10286,6 @@ main h2 {
   animation: prompt-takeoff .6s cubic-bezier(.22, .7, .2, 1) both
 }
 
-.prompt-send[data-sending=true]::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1.5px solid currentColor;
-  border-top-color: transparent;
-  border-left-color: transparent;
-  border-radius: inherit;
-  opacity: .5;
-  animation: prompt-processing 1s linear infinite;
-  pointer-events: none
-}
-
 @keyframes prompt-takeoff {
   0% {
     transform: translate(0, 0);
@@ -10314,16 +10308,9 @@ main h2 {
   }
 }
 
-@keyframes prompt-processing {
-  to {
-    transform: rotate(360deg)
-  }
-}
-
 @media(prefers-reduced-motion:reduce) {
 
-  .prompt-send[data-sending=true] .prompt-send-plane,
-  .prompt-send[data-sending=true]::after {
+  .prompt-send[data-sending=true] .prompt-send-plane {
     animation: none
   }
 }
@@ -10503,15 +10490,15 @@ main h2 {
 }
 
 .sc-mode-tabs button[aria-selected="true"] {
-  background: var(--navy-deep);
-  border-color: var(--navy-deep);
-  color: var(--white);
+  background: var(--action-fill);
+  border-color: var(--action-fill);
+  color: var(--action-ink);
   font-weight: 600;
   box-shadow: 0 3px 10px rgba(6, 23, 42, .22);
 }
 
 .sc-mode-tabs button[aria-selected="true"] svg {
-  color: var(--cyan);
+  color: currentColor;
 }
 
 .sc-mode-tabs button svg {
@@ -10558,8 +10545,8 @@ main h2 {
   padding: 0 18px;
   border: 0;
   border-radius: 12px;
-  background: var(--navy-deep);
-  color: var(--white);
+  background: var(--action-fill);
+  color: var(--action-ink);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -12657,7 +12644,11 @@ main h2 {
   }
 }
 .footer.footer-with-collage { padding-top: clamp(32px, 5vw, 72px); }
-.footer.footer-with-collage::before { background: var(--navy-deep); }
+.footer.footer-with-collage,
+.footer.footer-with-collage::before { background: var(--ink); }
+.footer.footer-with-collage nav a { color: var(--fog); }
+.footer.footer-with-collage nav a:hover { color: var(--cyan); }
+.footer.footer-with-collage .footer-legal { color: var(--mylz-footer-grey); }
 .footer-journey .footer-banner { display:flex; flex-direction:column; text-align:center; gap:24px; padding:0; border:0; }
 .footer-journey .footer-pitch > a { display:none; }
 .footer-journey .footer-pitch h2 { margin:0 0 16px; color:var(--white); }
@@ -12713,7 +12704,7 @@ main h2 {
 @media(max-width:600px) {
  .travel-home .hero .sc-mobile-tabs .sc-mode-tabs { padding:4px; background:rgb(255 255 255 / 9%); border:1px solid rgb(255 255 255 / 18%); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
  .travel-home .hero .sc-mobile-tabs .sc-mode-tabs button { background:transparent; color:rgb(255 255 255 / 90%); box-shadow:none; }
- .travel-home .hero .sc-mobile-tabs .sc-mode-tabs button[aria-selected="true"] { background:var(--navy); color:var(--white); border-color:rgb(255 255 255 / 16%); }
+ .travel-home .hero .sc-mobile-tabs .sc-mode-tabs button[aria-selected="true"] { background:var(--action-fill); color:var(--action-ink); border-color:var(--action-fill); }
  .travel-home .hero .search-card[data-mode="ai"] { padding:6px 7px 6px 12px; border-radius:18px; min-height:0; }
  .travel-home .hero .search-card[data-mode="ai"] .ai-compose { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; }
  .travel-home .hero .search-card[data-mode="ai"] .ai-mobile-mic { display:grid; place-items:center; grid-column:1; grid-row:1; width:32px; height:40px; padding:0; }
@@ -12729,4 +12720,24 @@ main h2 {
  .travel-home .hero .search-card[data-mode="ai"] .sc-mic-btn svg { width:16px; height:16px; }
  .travel-home .hero .search-card[data-mode="ai"] .sc-go-btn { min-width:48px; width:48px; height:40px; padding:0 8px; gap:3px; border-radius:12px; font-size:12px; }
  .travel-home .hero .search-card[data-mode="ai"] .sc-go-btn .fly { width:18px; height:18px; }
+}
+
+.trip-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+
+.trip-review-actions > .btn-dark {
+  margin-inline-start: auto;
+}
+
+
+@media (max-width: 560px) {
+  .trip-review-actions > .btn-dark {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
 }

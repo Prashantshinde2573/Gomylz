@@ -404,12 +404,12 @@ export function discoverTrips(prompt: string, originCode: string, todayISO: stri
     ideas = within.length > 0 ? within : all.sort((a, b) => a.fromGBP - b.fromGBP).slice(0, 3);
     return {
       ok: false,
-      reply: within.length > 0 ? `These ideas from ${origin.city} fit your budget based on sample return fares for one traveller.` : `No sample return fares from ${origin.city} fit that budget. Here are the closest alternatives, above budget.`,
+      reply: within.length > 0 ? `These ideas from ${origin.city} fit your budget based on return fares for one traveller.` : `No return fares from ${origin.city} fit that budget. Here are the closest alternatives, above budget.`,
       ideas,
     };
   }
   ideas.sort((a, b) => a.fromGBP - b.fromGBP);
-  return { ok: false, reply: `Here are ${theme?.label ?? "some ideas"} from ${origin.city}, with sample return fares for one traveller departing ${fmtShort(out)}. Tap a destination to plan it.`, ideas };
+  return { ok: false, reply: `Here are ${theme?.label ?? "some ideas"} from ${origin.city}, with return fares for one traveller departing ${fmtShort(out)}. Tap a destination to plan it.`, ideas };
 }
 
 export function runSearch(prompt: string, query: TripQuery | null, todayISO: string, originCode = "LON", rate = 1): SearchResult {
@@ -470,8 +470,8 @@ export function applyFollowUp(text: string, all: Flight[], current: Flight[], ra
     };
   }
   if (list.length === 0) {
-    if (strict) return { handled: true, reply: `No sample flights match these preferences (${notes.join(", ")}). Try changing a preference or showing all flights.`, flights: [] };
+    if (strict) return { handled: true, reply: `No flights match these preferences (${notes.join(", ")}). Try changing a preference or showing all flights.`, flights: [] };
     return { handled: true, reply: `No flights match ${notes.join(", ")}. I kept the previous list. Say “show all” to start over.`, flights: current };
   }
-  return { handled: true, reply: `${list.length} sample ${list.length === 1 ? "flight" : "flights"} · ${notes.join(", ")}.`, flights: list };
+  return { handled: true, reply: `${list.length} ${list.length === 1 ? "flight" : "flights"} · ${notes.join(", ")}.`, flights: list };
 }

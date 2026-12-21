@@ -208,7 +208,7 @@ export function AnalyticsDashboard({ today }: { today: number }) {
             <button className={ui.primary} disabled={busy}>{busy ? "Loading…" : "Apply dates"}</button>
           </div>
         </form>
-        <p className={ui.sourceNote} role="status">{mode === "demo" ? "Preview activity · demo checkouts and sample inventory" : "Live activity · excludes preview searches and demo checkouts"}</p>
+        <p className={ui.sourceNote} role="status">{mode === "demo" ? "Preview activity · search and checkout interactions" : "Live activity · excludes preview searches and demo checkouts"}</p>
         {k?.uniqueUsers === 0 && <div className={ui.emptyNotice}><ChartNoAxesCombined size={20}/><div><strong>No {mode === "live" ? "live" : "preview"} events recorded</strong><p>Try another date range or switch data sources.</p></div></div>}
         <section className={ui.kpis} aria-label="Summary metrics">
           {metrics.map(({ label, value, foot, icon: Icon }) => <article className={ui.kpi} key={label}>

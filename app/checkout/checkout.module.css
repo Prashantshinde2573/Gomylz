@@ -18,7 +18,8 @@
 .form button[type=submit]{width:100%;justify-content:center;min-height:48px}
 @media(max-width:760px){.page{padding-top:20px}.layout{gap:20px}.panel{padding:20px}.heading p{font-size:13px}.heading h1{font-size:28px}.back{margin-bottom:20px}.summary{gap:14px}.form{gap:16px}}
 @media(prefers-reduced-motion:reduce){.page *{transition:none!important}}
-.page :global(.btn-dark){background:var(--navy);color:var(--white);border:1px solid var(--navy);box-shadow:none}
+.page :global(.btn-dark){background:var(--action-fill);color:var(--action-ink);border:1px solid var(--action-fill);box-shadow:none}
+.page :global(.btn-dark:is(:hover,:focus-visible):not(:disabled)){background:var(--action-hover-fill);color:var(--action-hover-ink);border-color:var(--action-hover-fill)}
 .page :global(.btn-outline){background:transparent;color:var(--navy);border:1px solid var(--line)}
 
 .fares>label:focus-within{outline:2px solid var(--navy);outline-offset:3px}.fares p{margin:0;padding-top:10px;border-top:1px solid var(--line)}.fares b{line-height:1.2}.priceRow{margin-top:14px}.total{padding-top:18px;margin-top:18px}

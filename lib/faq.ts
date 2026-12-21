@@ -15,7 +15,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: "When do I sign in?",
-    a: "Live Mylz prompts you to sign in when you enter the trip workspace. In this preview, you can continue as a guest and explore sample results.",
+    a: "Live Mylz prompts you to sign in when you enter the trip workspace. In this preview, you can continue as a guest and explore travel options.",
   },
   {
     q: "What will I pay, and who handles changes?",

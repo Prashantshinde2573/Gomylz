@@ -103,7 +103,7 @@ export default function HomePage() {
           <div className="section-intro centered">
             <span className="eyebrow">Testimonials</span>
             <h2 id="reviews-title">What Our Customers Say</h2>
-            <p>Sample traveller stories to inspire your next escape.</p>
+            <p>Illustrative traveller stories to inspire your next escape.</p>
           </div>
           <ReviewWall />
         </section>

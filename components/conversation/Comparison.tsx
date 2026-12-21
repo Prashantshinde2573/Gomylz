@@ -35,8 +35,8 @@ export function Comparison({ flights, stays, query, format, onFlight, onStay, on
     ["Arrival · local", flight => [legTime(flight, true), flight.onward && legTime(flight.onward, true)].filter(Boolean).join(" / ")],
     ["Flight duration", flight => [fmtDuration(flight.durationMin), flight.onward && fmtDuration(flight.onward.durationMin)].filter(Boolean).join(" / ")],
     ["Stops", flight => [stops(flight), flight.onward && stops(flight.onward)].filter(Boolean).join(" / ")],
-    ["Sample baggage", flight => Number.isFinite(flight.carryOn) && Number.isFinite(flight.checked) ? flight.carryOn + " cabin, " + flight.checked + " checked" : "Unavailable"],
-    ["Refunds", flight => flight.refundable ? "Refundable sample fare" : "Non-refundable sample fare"],
+    ["Baggage", flight => Number.isFinite(flight.carryOn) && Number.isFinite(flight.checked) ? flight.carryOn + " cabin, " + flight.checked + " checked" : "Unavailable"],
+    ["Refunds", flight => flight.refundable ? "Refundable fare" : "Non-refundable fare"],
   ];
   return (
     <section className="commerce-panel" aria-label="Compare trip options">
@@ -51,7 +51,7 @@ export function Comparison({ flights, stays, query, format, onFlight, onStay, on
             <button type="button" onClick={() => onRemoveFlight(flight.id)} aria-label={"Remove " + flight.flightNo + " from comparison"}>×</button>
           </th>)}</tr></thead>
           <tbody>
-            <tr><th scope="row">Sample trip total</th>{flights.map(flight => <td key={flight.id}>
+            <tr><th scope="row">Trip total</th>{flights.map(flight => <td key={flight.id}>
               <strong>{format(flight.priceGBP)}</strong>
               {flights.length > 1 && <small>{flight.priceGBP === lowestFare ? "Lowest listed fare" : format(flight.priceGBP - lowestFare) + " more than the lowest listed fare"}</small>}
             </td>)}</tr>
@@ -69,16 +69,16 @@ export function Comparison({ flights, stays, query, format, onFlight, onStay, on
           <caption>Stays · room rates are illustrative</caption>
           <thead><tr><th scope="col">Property</th>{stays.map(stay => <th scope="col" key={stay.id}>{stay.name}<button type="button" onClick={() => onRemoveStay(stay.id)} aria-label={"Remove " + stay.name + " from comparison"}>×</button></th>)}</tr></thead>
           <tbody>
-            <tr><th scope="row">Sample stay total</th>{stays.map(stay => <td key={stay.id}><strong>{format(total(stay))}</strong><small>{format(stay.pricePerNightGBP)} per night · {stay.nights} nights</small>
+            <tr><th scope="row">Stay total</th>{stays.map(stay => <td key={stay.id}><strong>{format(total(stay))}</strong><small>{format(stay.pricePerNightGBP)} per night · {stay.nights} nights</small>
               {stays.length > 1 && <small>{total(stay) === lowestStay ? "Lowest listed stay total" : format(total(stay) - lowestStay) + " more than the lowest listed stay"}</small>}
             </td>)}</tr>
             <tr><th scope="row">Location</th>{stays.map(stay => <td key={stay.id}>{hotelInfo(stay, query).address}</td>)}</tr>
             <tr><th scope="row">Room category</th>{stays.map(stay => <td key={stay.id}>{stay.booking?.roomName ?? "Choose a room to see category"}</td>)}</tr>
             <tr><th scope="row">Guest rating</th>{stays.map(stay => <td key={stay.id}>Unavailable</td>)}</tr>
-            <tr><th scope="row">Sample amenities</th>{stays.map(stay => <td key={stay.id}>{hotelInfo(stay, query).amenities.join(", ")}</td>)}</tr>
+            <tr><th scope="row">Amenities</th>{stays.map(stay => <td key={stay.id}>{hotelInfo(stay, query).amenities.join(", ")}</td>)}</tr>
             <tr><th scope="row">Why choose it?</th>{stays.map(stay => {
               const info = hotelInfo(stay, query);
-              return <td key={stay.id}>{info.breakfast ? "Breakfast listed. " : ""}{info.freeCancellation ? "Sample refundable rates shown. " : "Check cancellation terms for the room. "}{stays.length > 1 && total(stay) === lowestStay ? "Lowest sample total in this comparison." : "Compare room conditions before choosing."}</td>;
+              return <td key={stay.id}>{info.breakfast ? "Breakfast listed. " : ""}{info.freeCancellation ? "Refundable rates shown. " : "Check cancellation terms for the room. "}{stays.length > 1 && total(stay) === lowestStay ? "Lowest total in this comparison." : "Compare room conditions before choosing."}</td>;
             })}</tr>
             <tr><th scope="row">Select</th>{stays.map(stay => <td key={stay.id}><button type="button" className="btn-dark sm" onClick={() => onStay(stay)}>See room options</button></td>)}</tr>
           </tbody>

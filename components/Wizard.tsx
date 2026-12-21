@@ -142,7 +142,7 @@ export function Wizard({ mode, tripType, onClose, onDone }: Props) {
         {step === "pax" && (
           <div className="sheet-body">
             <Stepper label="Adult (18+ Years)" noun="adults" value={adults} min={1} max={9} onChange={setAdults} />
-            <Stepper label="Child (0-18 Years)" noun="children" value={children} min={0} max={8} onChange={setChildren} />
+            <Stepper label="Child (0–17 Years)" noun="children" value={children} min={0} max={8} onChange={setChildren} />
             {mode === "flight" && (
               <label className="field">
                 <span className="sr-only">Cabin</span>

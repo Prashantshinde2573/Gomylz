@@ -33,8 +33,8 @@ export function RouteMap() {
         const isHub = c.code === hub.code;
         return (
           <g key={c.code}>
-            <circle cx={x} cy={y} r={isHub ? 6 : 3.5} fill={isHub ? "#00c4cc" : "#a9f3f6"} />
-            {isHub && <circle className="pulse" cx={x} cy={y} r="6" fill="none" stroke="#00c4cc" />}
+            <circle cx={x} cy={y} r={isHub ? 6 : 3.5} fill={isHub ? "var(--cyan)" : "var(--ice)"} />
+            {isHub && <circle className="pulse" cx={x} cy={y} r="6" fill="none" stroke="var(--cyan)" />}
             {LABELLED.has(c.code) && (
               <text x={x + 8} y={y - 8} className="route-label">
                 {c.code}

@@ -3,7 +3,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 0;
-  background: var(--navy-deep);
+  background: var(--ink);
   color: var(--white);
 }
 .intro {
@@ -17,7 +17,7 @@
   overflow: hidden;
   overflow: clip;
   isolation: isolate;
-  background: var(--navy-deep);
+  background: var(--ink);
 }
 .columns {
   position: absolute;
@@ -48,7 +48,16 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent 28%, rgb(6 23 42 / 8%) 40%, rgb(6 23 42 / 25%) 53%, rgb(6 23 42 / 50%) 66%, rgb(6 23 42 / 76%) 79%, rgb(6 23 42 / 94%) 91%, var(--navy-deep) 100%);
+  background: linear-gradient(
+    to bottom,
+    transparent 28%,
+    color-mix(in srgb, var(--ink) 8%, transparent) 40%,
+    color-mix(in srgb, var(--ink) 25%, transparent) 53%,
+    color-mix(in srgb, var(--ink) 50%, transparent) 66%,
+    color-mix(in srgb, var(--ink) 76%, transparent) 79%,
+    color-mix(in srgb, var(--ink) 94%, transparent) 91%,
+    var(--ink) 100%
+  );
 }
 @media (max-width: 900px) {
   .columns { grid-template-columns: repeat(5, minmax(0, 1fr)); inset-inline: -10%; }

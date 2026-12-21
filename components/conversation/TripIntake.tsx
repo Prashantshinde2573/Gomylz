@@ -36,6 +36,6 @@ export function TripIntake({ request, onSubmit, onCancel }: { request: IntakeReq
  <label>Children<select name="children" value={children} onChange={e=>setChildren(Number(e.target.value))}>{Array.from({length:9},(_,i)=><option key={i} value={i}>{i}</option>)}</select></label>
  </div>
  {!request.travellersMissing&&<small>Remembered: {travellersText(seed)} · {seed.cabin}</small>}
- {error&&<p role="alert">{error}</p>}<div className="commerce-actions"><button type="button" className="btn-outline sm" onClick={onCancel}>Cancel</button><button className="btn-dark sm" type="submit">Find sample options</button></div>
+ {error&&<p role="alert">{error}</p>}<div className="commerce-actions"><button type="button" className="btn-outline sm" onClick={onCancel}>Cancel</button><button className="btn-dark sm" type="submit">Find options</button></div>
  </form>;
 }

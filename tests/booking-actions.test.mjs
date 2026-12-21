@@ -13,7 +13,7 @@ registerHooks({
 
 const { bookingAction, bookingReviewData, comparisonPositions, checkSelectedFlight, checkSelectedRoom } = await import("../lib/booking-actions.ts");
 const { advanceFlightIntake, advanceStayIntake, updateFlightPreferences, matchingSampleFlights } = await import("../lib/chat-intent.ts");
-const { bookStay, hotelRooms, filterStays, parseStayFilters } = await import("../lib/stays.ts");
+const { bookStay, hotelInfo, hotelRooms, filterStays, parseStayFilters } = await import("../lib/stays.ts");
 const { requestChatSearch } = await import("../lib/chat-search.ts");
 const { POST } = await import("../app/api/plan/route.ts");
 
@@ -53,7 +53,14 @@ test("search endpoint to flight and hotel comparison to a combined sample review
   const review = bookingReviewData(flight, selectedRoom);
   assert.equal(review.status, "sample-selection");
   assert.equal(review.subtotal, flight.priceGBP + selectedRoom.pricePerNightGBP * 3);
-  assert.equal(review.separateCityTax, selectedRoom.booking.cityTaxGBP);
+  assert.equal(review.separateCityTax, hotelInfo(stay, stayQuery).cityTaxGBP);
+  assert.equal(bookingReviewData(flight).subtotal, flight.priceGBP);
+  assert.equal(bookingReviewData(undefined, selectedRoom).subtotal, review.stayTotal);
+  assert.equal(bookingReviewData(undefined, selectedRoom, true).status, "sample-selection");
+  assert.equal(bookingReviewData().status, "empty");
+  const restrictiveBudget = parseStayFilters("Stays under £1 total", {}, 1);
+  assert.equal(filterStays(hotelSearch.stays, stayQuery, restrictiveBudget).length, 0);
+  assert.equal(filterStays(hotelSearch.stays, stayQuery, {}).length, hotelSearch.stays.length);
   assert.equal(bookingReviewData(flight, selectedRoom, true).status, "selection-expired");
   assert.equal(checkSelectedRoom(selectedRoom, hotelSearch.stays, stayQuery).status, "unchanged");
   assert.equal(checkSelectedRoom(selectedRoom, [{ ...stay, pricePerNightGBP: stay.pricePerNightGBP + 10 }], stayQuery).status, "price-changed");

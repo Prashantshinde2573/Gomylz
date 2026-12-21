@@ -90,7 +90,7 @@ export function DemoShowcase() {
         )}
       </div>
       <footer className="product-preview-foot">
-        <div className="preview-playback"><small>Sample options and prices</small>
+        <div className="preview-playback"><small>Preview options and prices</small>
           {!reducedMotion && <button type="button" className="link-btn" aria-pressed={playing} onClick={() => setPlaying((current) => !current)}>{playing ? "Pause demo" : "Play demo"}</button>}
         </div>
         <button className="btn-dark sm btn-fly" type="button" onClick={() => window.dispatchEvent(new CustomEvent(PREFILL_EVENT, { detail: SENTENCE }))}>
