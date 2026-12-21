@@ -3463,10 +3463,6 @@ main h2 {
   border-bottom-color: var(--line);
 }
 
-.nav.is-solid .logo img {
-  filter: brightness(.62);
-}
-
 .nav+.travel-home {
   margin-top: calc(-1 * var(--nav-h));
 }
