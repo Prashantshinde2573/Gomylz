@@ -22,6 +22,7 @@ type Props = {
 
 export function BookingReview({ flight, stay, query, hotelQuery, format, expired, onEdit, onCheckout, onRemoveFlight, onRemoveStay, onRefreshFlight, onRefreshStay }: Props) {
   const review = bookingReviewData(flight, stay, expired);
+  const demoHotelCheckout = Boolean(onCheckout && !flight && stay?.booking && hotelQuery?.returnDate);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
 
@@ -62,7 +63,7 @@ export function BookingReview({ flight, stay, query, hotelQuery, format, expired
         <small>Final prices, fees and availability require a live quote.</small>
       </details>
       <div className="commerce-unavailable" role="status">
-        <strong>{review.status === "selection-expired" ? "Your flight selection expired." : "Booking unavailable in this preview."}</strong>
+        <strong>{demoHotelCheckout ? "Demo hotel checkout available" : review.status === "selection-expired" ? "Your flight selection expired." : "Booking unavailable in this preview."}</strong>
         <p>Your choices are saved in this conversation. No reservation or payment has been made.</p>
       </div>
       <div className="trip-review-actions">
@@ -70,7 +71,7 @@ export function BookingReview({ flight, stay, query, hotelQuery, format, expired
         {review.status === "selection-expired" && onRefreshFlight && <button type="button" className="btn-outline sm" onClick={onRefreshFlight}>Refresh flights</button>}
         {onRefreshStay && <button type="button" className="btn-outline sm" onClick={onRefreshStay}>Refresh stay</button>}
         {onCheckout
-          ? <button type="button" className="btn-dark sm" disabled={review.status === "selection-expired"} onClick={onCheckout}>Open checkout preview</button>
+          ? <button type="button" className="btn-dark sm" disabled={review.status === "selection-expired"} onClick={onCheckout}>{demoHotelCheckout ? "Continue to demo checkout" : "Open checkout preview"}</button>
           : <a className="btn-dark sm" href="https://gomylz.com/" target="_blank" rel="noopener noreferrer">Open GoMylz</a>}
       </div>
     </section>

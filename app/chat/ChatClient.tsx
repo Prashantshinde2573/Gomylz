@@ -342,7 +342,8 @@ export function ChatClient({ id }: { id: string }) {
 
     const action = bookingAction(text, kind === "stays" ? "hotel" : "flight");
     if (action?.kind === "consequential") {
-      say("mylz", "Booking and payment are unavailable in this preview. Your selected options are still in your trip.", false, undefined, undefined, [{ label: "Review trip", prompt: "Review my trip" }], true);
+      const hotelDemo = !picked.flight && picked.stay?.booking && hotelQuery?.returnDate;
+      say("mylz", hotelDemo ? "You can confirm this demo stay from checkout. Open your trip summary to continue." : "Live booking and payment are unavailable in this preview. Your selected options are still in your trip.", false, undefined, undefined, [{ label: "Review trip", prompt: "Review my trip" }], true);
       return;
     }
     if (action?.kind === "review") {
@@ -1214,6 +1215,7 @@ m.role === "user" ? (
             <button type="button" className="btn-dark sm guest" onClick={continueAsGuest}>
               Continue as guest
             </button>
+            <Link className="btn-outline sm" href="/my-trips">My Trips</Link>
             <AnalyticsConsent enabled={telemetry.enabled} onChange={telemetry.changeConsent}/>
           </div>
         </div>

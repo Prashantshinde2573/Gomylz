@@ -12,6 +12,7 @@ const HOME_LINKS = [
   ["Why Mylz?", "/#how"],
   ["Trending", "/#trending"],
   ["FAQ", "/#faq"],
+  ["My Trips", "/my-trips"],
 ];
 
 export function Nav({ solid = false }: { solid?: boolean } = {}) {
