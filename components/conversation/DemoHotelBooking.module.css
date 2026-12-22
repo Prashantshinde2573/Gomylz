@@ -184,8 +184,9 @@
   color: var(--white);
 }
 .hero p { margin: var(--s-3) 0 0; color: var(--fog); line-height: 1.55; }
-.heroTop, .actions { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+.heroTop { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
 .heroTop { justify-content: space-between; }
+.heroAction { margin-top: var(--s-4); }
 .status {
   display: inline-flex;
   align-items: center;
@@ -199,7 +200,6 @@
 }
 .reference { color: var(--fog); font-size: 13px; overflow-wrap: anywhere; }
 .reference strong { color: var(--white); }
-.actions { margin-top: var(--s-5); }
 .tripList { display: grid; gap: var(--s-3); }
 .tripCard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; }
 .tripCard .status { margin-top: var(--s-2); }

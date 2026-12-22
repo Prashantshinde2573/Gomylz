@@ -140,7 +140,7 @@ export function DemoHotelBooking({ stay, query, checkoutKey, chatHref }: Props) 
         </div>
 
         {stage === "guests" ? <>
-          <p className={ui.muted}>Enter fictional details for the lead guest.</p>
+          <p className={ui.muted}>Use fictional details. Only the lead guest’s name is saved with the booking in this browser.</p>
           <span className="sr-only" role="status">{fillStatus}</span>
           <form onSubmit={reviewPayment}>
             <div className={ui.fields}>

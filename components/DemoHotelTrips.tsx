@@ -30,6 +30,7 @@ function TripDetails({ trip, confirmation }: { trip: DemoHotelTrip; confirmation
       </div>
       <h1>{confirmation ? "Thank you. Your demo stay is confirmed." : trip.hotel.name}</h1>
       <p>{confirmation ? "Your booking is saved in My Trips on this browser." : `${fmtShort(stay.checkIn)} – ${fmtShort(stay.checkOut)} ${stay.checkOut.slice(0, 4)}`}</p>
+      {confirmation && <Link className={`btn-dark sm ${ui.heroAction}`} href="/my-trips">View in My Trips</Link>}
     </header>
     <div className={ui.layout}>
       <section className={ui.panel} aria-label="Hotel and stay details">
@@ -55,7 +56,6 @@ function TripDetails({ trip, confirmation }: { trip: DemoHotelTrip; confirmation
         <p className={ui.disclaimer}>This is a demo receipt. No charge or hotel reservation was made.</p>
       </section>
     </div>
-    {confirmation && <div className={ui.actions}><Link className="btn-dark" href="/my-trips">View in My Trips</Link></div>}
   </>;
 }
 
