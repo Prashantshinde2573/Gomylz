@@ -61,3 +61,34 @@ test('checkout, confirmation and My Trips share one saved demo hotel booking', (
   assert.notEqual(retry.reference, booking.reference);
   assert.equal(listDemoHotelTrips(bookings).length, 2);
 });
+
+test('a combined demo receipt preserves both products and declined test payments remain retryable', async () => {
+  const { demoTripCheckoutKey, getDemoTrip, listDemoTrips, saveDemoTrip, testPaymentOutcome } = await import('../lib/demo-booking.ts');
+  const { runSearch, demoFlightSegments } = await import('../lib/demo.ts');
+  const result = runSearch('Return flights from Mumbai to Dubai on 20 January 2027, back 23 January 2027', null, today);
+  assert.equal(result.ok, true);
+  const flight = result.flights[0];
+  const query = { ...result.query, returnDate: '2027-01-23' };
+  const segments = demoFlightSegments(flight, query);
+  assert.equal(segments.length, 2);
+  assert.equal(segments[1].depDate, '2027-01-23');
+  assert.equal(segments[1].toCity, flight.fromCity);
+  const stay = { id: 'hotel', pricePerNightGBP: 100, booking: { rateId: 'room' } };
+  const key = demoTripCheckoutKey('chat-1', flight, query, stay, query);
+  assert.notEqual(key, demoTripCheckoutKey('chat-1', flight, { ...query, returnDate: '2027-01-24' }, stay, query));
+  const bookings = memoryStorage();
+  const tab = memoryStorage();
+  assert.equal(testPaymentOutcome('card', true), 'declined');
+  assert.deepEqual(listDemoTrips(bookings), []);
+  assert.equal(testPaymentOutcome('card', false), 'approved');
+  const receipt = saveDemoTrip(bookings, tab, key, {
+    flight: { airline: flight.airline, route: 'BOM ↔ DXB', destination: 'Dubai', guests: '1 adult', cabin: 'Economy', bagAllowance: '1 carry-on',
+      legs: segments.map(leg => ({ route: leg.fromCode + ' → ' + leg.toCode, date: leg.depDate, arrivalDate: leg.arrDate, departure: leg.depTime, arrival: leg.arrTime, number: leg.flightNo })) },
+    hotel: { name: 'Demo hotel', address: 'Dubai', photo: '/image.webp' },
+    stay: { checkIn: '2027-01-20', checkOut: '2027-01-23', guests: '1 adult', rooms: 1, room: 'Classic', rate: 'Room only', cancellation: 'Non-refundable.' },
+    leadGuest: 'Demo Guest', passengers: ['Demo Guest'],
+    payment: { currency: 'GBP', method: 'card', flightTotal: '£200', roomTotal: '£300', fees: '£0', total: '£500', cityTax: '£9' },
+  });
+  assert.deepEqual(getDemoTrip(bookings, receipt.reference), receipt);
+  assert.deepEqual(listDemoTrips(bookings), [receipt]);
+});

@@ -412,6 +412,20 @@ export function discoverTrips(prompt: string, originCode: string, todayISO: stri
   return { ok: false, reply: `Here are ${theme?.label ?? "some ideas"} from ${origin.city}, with return fares for one traveller departing ${fmtShort(out)}. Tap a destination to plan it.`, ideas };
 }
 
+/** Complete a selected sample itinerary with a deterministic demo return segment. */
+export function demoFlightSegments(flight: Flight, query: TripQuery): Flight[] {
+  if (flight.onward) return [flight, flight.onward];
+  if (query.tripType !== "return" || !query.returnDate || !query.from) return [flight];
+  const returns = makeFlights({
+    ...query, from: query.to, to: query.from, date: query.returnDate,
+    tripType: "one-way", returnDate: undefined, onward: undefined,
+  });
+  const preferred = returns.find(option => option.airline === flight.airline &&
+    option.fromCode === flight.toCode && option.toCode === flight.fromCode);
+  const inbound = preferred ?? returns.find(option => option.airline === flight.airline) ?? returns[0];
+  return inbound ? [flight, inbound] : [flight];
+}
+
 export function runSearch(prompt: string, query: TripQuery | null, todayISO: string, originCode = "LON", rate = 1): SearchResult {
   const q = query ?? parsePrompt(prompt, todayISO, originCode);
   // No destination named: answer with priced ideas instead of a question.

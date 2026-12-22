@@ -12,13 +12,14 @@ import { BookingReview } from "@/components/conversation/BookingReview";
 import { bookingAction, checkSelectedFlight, checkSelectedRoom, comparisonPositions } from "@/lib/booking-actions";
 import { AnalyticsConsent } from "@/components/conversation/AnalyticsConsent";
 import { useChatAnalytics } from "@/components/conversation/useChatAnalytics";
-import { TravelPreferences } from "@/components/conversation/TravelPreferences";
+import { InChatCheckout } from "@/components/conversation/InChatCheckout";
+import { demoTripCheckoutKey, getDemoTrip } from "@/lib/demo-booking";
 import { filterMetadata } from "@/lib/analytics/travel-events";
 import { budgetBand, type EventMeta, type Filter } from "@/lib/analytics/events";
 import { readSignals } from "@/lib/analytics/client";
 import { prioritizeFlights } from "@/lib/analytics/signals";
 import { destinationActivity, discoveryUpdate, recommendDestinations, type DestinationIdea, type DiscoveryContext } from "@/lib/destination-discovery";
-import { PREFERENCE_STORAGE_KEY, readTravelPreferences, rankFlights, rankStays, type TravelPreferences as Profile } from "@/lib/travel-preferences";
+import { readTravelPreferences, rankFlights, rankStays } from "@/lib/travel-preferences";
 import { useRouter } from "next/navigation";
 import { Menu, ShoppingBag, Plus, MessageSquare, UserRound } from "lucide-react";
 
@@ -84,22 +85,10 @@ const DESTINATION_STARTERS = [
 ];
 
 
+const profile = readTravelPreferences(null);
+
 export function ChatClient({ id }: { id: string }) {
   const { format, rate, home, currency } = useCurrency();
-  const [profile, setProfile] = useState(() => readTravelPreferences(null));
-  useEffect(() => {
-    try { setProfile(readTravelPreferences(JSON.parse(localStorage.getItem(PREFERENCE_STORAGE_KEY) ?? "null"))); }
-    catch { /* Preferences are optional. */ }
-  }, []);
-
-  function saveProfile(next: Profile | null) {
-    try {
-      if (next) localStorage.setItem(PREFERENCE_STORAGE_KEY, JSON.stringify(next));
-      else localStorage.removeItem(PREFERENCE_STORAGE_KEY);
-      setProfile(next ?? readTravelPreferences(null));
-      return true;
-    } catch { return false; }
-  }
   const [hydrated, setHydrated] = useState(false);
   const retrySearch = useRef<ChatSearch | null>(null);
   const discovery = useRef<DiscoveryContext | null>(null);
@@ -150,6 +139,7 @@ export function ChatClient({ id }: { id: string }) {
   const [compareFlights, setCompareFlights] = useState<Flight[]>([]);
   const [compareStays, setCompareStays] = useState<Stay[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const stayDetailsRef=useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const compareRef = useRef<HTMLDivElement>(null);
@@ -342,8 +332,8 @@ export function ChatClient({ id }: { id: string }) {
 
     const action = bookingAction(text, kind === "stays" ? "hotel" : "flight");
     if (action?.kind === "consequential") {
-      const hotelDemo = !picked.flight && picked.stay?.booking && hotelQuery?.returnDate;
-      say("mylz", hotelDemo ? "You can confirm this demo stay from checkout. Open your trip summary to continue." : "Live booking and payment are unavailable in this preview. Your selected options are still in your trip.", false, undefined, undefined, [{ label: "Review trip", prompt: "Review my trip" }], true);
+      const demoSelection = picked.flight || (picked.stay?.booking && hotelQuery?.returnDate);
+      say("mylz", demoSelection ? "Open your trip summary to review and confirm your demo booking." : "Live booking and payment are unavailable in this preview. Your selected options are still in your trip.", false, undefined, undefined, [{ label: "Review trip", prompt: "Review my trip" }], true);
       return;
     }
     if (action?.kind === "review") {
@@ -763,18 +753,35 @@ export function ChatClient({ id }: { id: string }) {
     });
   }
 
-  function openCheckoutPreview() {
-    if (!result || (!picked.flight && !picked.stay) || (picked.flight && Date.now() >= expiresAt.current)) return;
+  function openCheckout() {
+    if (!result || (!picked.flight && !picked.stay?.booking) || (picked.stay && !hotelQuery?.returnDate)) return;
+    const key = demoTripCheckoutKey(id, picked.flight, result.query, picked.stay, hotelQuery);
+    let confirmed = false;
     try {
-      sessionStorage.setItem("mylz-checkout-" + id, JSON.stringify({
-        ...picked, query: result.query, stayQuery: hotelQuery, chatId: id, expiresAt: expiresAt.current,
-      }));
-    } catch {
-      say("mylz", "Checkout preview couldn’t open because this browser could not save your selection. Your choices are still in this chat.");
-      return;
+      const reference = sessionStorage.getItem(key);
+      confirmed = Boolean(reference && getDemoTrip(localStorage, reference));
+    } catch { /* The checkout can still open and explain any issue on submission. */ }
+    if (!confirmed && picked.flight && Date.now() >= expiresAt.current) return;
+    if (!confirmed) telemetry.beginBooking(picked.flight ? "flight" : "hotel");
+    if (!confirmed) telemetry.bookingStage("guests");
+    setCheckoutOpen(true);
+  }
+
+  useEffect(() => {
+    if (!hydrated || !result) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("checkout")) return;
+    url.searchParams.delete("checkout");
+    window.history.replaceState(window.history.state, "", url);
+    if (picked.flight || picked.stay?.booking) {
+      openTripSummary();
+      openCheckout();
     }
-    telemetry.beginBooking(picked.stay ? "hotel" : "flight");
-    router.push("/checkout/" + encodeURIComponent(id));
+  }, [hydrated, result, picked]);
+
+  function closeCheckout() {
+    setCheckoutOpen(false);
+    telemetry.endBooking("booking_abandoned", "left");
   }
 
   function toggleCompareFlight(f: Flight) {
@@ -959,7 +966,7 @@ m.role === "user" ? (
     <div className={`${ui.workspace} chat-col`} ref={workspaceRef} data-cart={Boolean(picked.flight || picked.stay)}>
       <header className="chat-app-header">
         <div><button type="button" className="chat-icon-button" aria-label="Open chat history" aria-expanded={historyOpen} onClick={()=>{setTab("chat");setHistoryOpen(true);}}><Menu size={21}/></button><Link href="/" aria-label="Mylz home"><img src={LOGO.src} width={85} height={30} alt="mylz"/></Link></div>
-        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Trip summary, ${selectionCount} selected`} aria-expanded={reviewOpen} aria-controls={reviewOpen ? "trip-summary" : undefined} onClick={openTripSummary}><ShoppingBag size={20} aria-hidden="true"/><span aria-hidden="true">{selectionCount}</span></button><button type="button" className="chat-icon-button" aria-label="Account information" title="Account" aria-haspopup="dialog" onClick={()=>{setHistoryOpen(false);setTab("chat");setLogin("entry");}}><UserRound size={20}/></button><TravelPreferences preferences={profile} currency={currency} rate={rate} onSave={saveProfile}/></div>
+        <div><button type="button" className="chat-new-button" aria-label="Start new chat" onClick={()=>router.push(createChat(""))}><Plus size={17}/><span>New chat</span></button><button type="button" className="chat-icon-button chat-cart-button" aria-label={`Trip summary, ${selectionCount} selected`} aria-expanded={reviewOpen} aria-controls={reviewOpen ? "trip-summary" : undefined} onClick={openTripSummary}><ShoppingBag size={20} aria-hidden="true"/><span aria-hidden="true">{selectionCount}</span></button><button type="button" className="chat-icon-button" aria-label="Account information" title="Account" aria-haspopup="dialog" onClick={()=>{setHistoryOpen(false);setTab("chat");setLogin("entry");}}><UserRound size={20}/></button></div>
       </header>
       {historyOpen && <div className="chat-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryOpen(false);}}><aside className="chat-history-drawer" role="dialog" aria-modal="true" aria-label="Chat history"><header><h2>Your conversations</h2><button type="button" className="chat-icon-button" aria-label="Close chat history" onClick={()=>setHistoryOpen(false)}><CloseIcon/></button></header><button type="button" className="btn-dark" onClick={()=>router.push(createChat(""))}><Plus size={16}/>New chat</button><nav aria-label="Previous conversations">{history.length?history.map(chat=><Link key={chat.id} href={`/chat/${chat.id}`} aria-current={chat.id===id?"page":undefined} onClick={()=>setHistoryOpen(false)}><MessageSquare size={16}/><span>{chat.title}</span></Link>):<p>Your conversations in this browser tab will appear here.</p>}</nav></aside></div>}
       {tab==="results" && sideView==="cart" && <button type="button" className="chat-cart-backdrop" aria-label="Close cart" onClick={()=>setTab("chat")}/>}
@@ -1005,7 +1012,7 @@ m.role === "user" ? (
                 hotelQuery={hotelQuery}
                 format={format}
                 expired={Boolean(picked.flight) && expired}
-                onCheckout={openCheckoutPreview}
+                onCheckout={openCheckout}
                 onRemoveFlight={() => setPicked(current => ({ ...current, flight: undefined }))}
                 onRemoveStay={() => setPicked(current => ({ ...current, stay: undefined }))}
                 onRefreshFlight={() => send("Refresh flight results")}
@@ -1202,6 +1209,18 @@ m.role === "user" ? (
 
 
       {details && q && <FlightDetailsPopup flight={details} query={q} format={format} selected={picked.flight?.id===details.id} expired={expired} onClose={()=>setDetails(null)} onSelect={()=>selectFlight(details)}/>}
+
+      {checkoutOpen && result && <InChatCheckout
+        id={id} {...picked} flightQuery={picked.flight ? result.query : null} hotelQuery={hotelQuery}
+        expiresAt={expiresAt.current} onClose={closeCheckout}
+        onExplore={() => { closeCheckout(); showTripOptions(); }}
+        onNewChat={() => { closeCheckout(); router.push(createChat("")); }}
+        onPayment={() => telemetry.bookingStage("checkout")}
+        onConfirmed={trip => {
+          telemetry.endBooking("booking_completed");
+          say("mylz", `Your demo booking is confirmed. Reference ${trip.reference}. You can find the details in My Trips.`);
+        }}
+      />}
 
       {login && (
         <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setLogin(null)}>
