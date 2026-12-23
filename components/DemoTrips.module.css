@@ -1,35 +1,50 @@
 .page { min-height: calc(100svh - var(--nav-h)); padding: 26px var(--gutter) 68px; background: var(--ground); color: var(--navy); }
 .content { width: min(100%, 1100px); margin-inline: auto; }
 .back { display: inline-flex; gap: 7px; align-items: center; margin: 0 0 16px; min-height: 34px; font-size: 13px; font-weight: 700; color: var(--teal); }
-.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 252px; overflow: hidden; border-radius: 22px; color: var(--white); background: var(--navy); }
-.hero > img, .hero::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero > img { z-index: -2; object-position: 65% 54%; }
-.hero::after { content: ""; z-index: -1; background: linear-gradient(90deg, #06172af7 0%, #06172ac9 45%, #06172a3d 100%); }
-.heroBody { padding: clamp(23px, 5vw, 48px); max-width: 660px; }
-.hero h1 { margin: 5px 0 8px; font-size: clamp(37px, 6vw, 66px); letter-spacing: -.062em; line-height: 1.03; }
+.hero { border-radius: 16px; color: var(--white); background: var(--navy); }
+.heroBody { padding: clamp(17px, 3vw, 28px); max-width: 660px; }
+.hero h1 { margin: 5px 0 8px; font-size: clamp(29px, 4.5vw, 46px); letter-spacing: -.062em; line-height: 1.03; }
 .hero p { margin: 0 0 12px; color: #e1edf3; font-size: 14px; line-height: 1.45; }
 .hero :global(.btn-dark) { margin-top: 4px; }
 .reference { overflow-wrap: anywhere; }
 .status { display: inline-flex; align-items: center; gap: 5px; width: fit-content; border-radius: 999px; padding: 5px 9px; background: var(--mist); color: var(--teal); font-size: 11px; font-weight: 800; }
-.filters { display: flex; gap: 7px; margin: 20px 0 14px; }
-.filters button { display: flex; align-items: center; gap: 8px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--navy); background: var(--white); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.filters button[aria-pressed=true] { border-color: var(--navy); background: var(--navy); color: var(--white); }
-.filters span { min-width: 19px; text-align: center; padding: 2px 5px; border-radius: 999px; background: var(--mist); color: var(--teal); font-size: 11px; }
-.tripGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,305px), 1fr)); gap: 14px; }
-.tripCard, .panel, .loading { border: 1px solid var(--line); border-radius: 17px; background: var(--white); }
-.tripCard { overflow: hidden; display: flex; flex-direction: column; }
-.tripPhoto { position: relative; height: 142px; background: var(--navy); }
-.tripPhoto img { width: 100%; height: 100%; object-fit: cover; }
-.tripPhoto .status { position: absolute; top: 11px; right: 11px; }
-.cardBody { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 16px; }
-.kicker { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
-.cardBody h2, .panel h2 { margin: 4px 0 10px; line-height: 1.2; letter-spacing: -.035em; font-size: 21px; }
-.cardBody p { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: 13px; color: var(--slate); }
+.masthead { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: clamp(11px, 2vw, 20px) 0 18px; border-bottom: 1px solid var(--line); }
+.masthead h1 { margin: 0; font-size: clamp(38px, 6vw, 64px); font-weight: 700; letter-spacing: -.057em; line-height: 1.03; }
+.masthead p { margin: 8px 0 0; color: var(--slate); font-size: 14px; line-height: 1.45; }
+.masthead .plan { flex: none; }
+.filters { display: flex; gap: 24px; margin-bottom: 23px; border-bottom: 1px solid var(--line); }
+.filters button { display: flex; align-items: center; gap: 8px; padding: 13px 0 11px; border: 0; border-bottom: 2px solid transparent; color: var(--slate); background: transparent; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.filters button[aria-pressed=true] { border-bottom-color: var(--teal); color: var(--navy); }
+.filters span { min-width: 20px; text-align: center; padding: 2px 5px; border-radius: 999px; background: var(--white); color: var(--slate); font-size: 11px; }
+.filters button[aria-pressed=true] span { background: var(--mist); color: var(--teal); }
+.sectionLabel { margin: 0 0 11px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.otherTrips { margin-top: 27px; }
+.tripGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 315px), 1fr)); gap: 13px; }
+.tripCard, .panel, .loading { border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+.tripCard { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start; gap: 13px; padding: 13px; }
+.featured { border-color: var(--line); border-inline-start: 3px solid var(--teal); }
+.tripIcon { display: grid; grid-column: 1; grid-row: 1; place-items: center; width: 42px; height: 42px; border-radius: 9px; background: var(--mist); color: var(--teal); }
+.cardBody { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-width: 0; }
+.cardTop { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .055em; color: var(--teal); }
+.cardBody h2, .panel h2 { margin: 8px 0; line-height: 1.16; letter-spacing: -.035em; font-size: 21px; overflow-wrap: anywhere; }
+.featured h2 { font-size: clamp(20px, 3vw, 27px); }
+.cardBody p { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; color: var(--slate); }
+.cardBody .route { margin-bottom: 8px; }
+.tripFacts { display: flex; flex-wrap: wrap; gap: 8px 15px; margin-bottom: 8px; }
 .cardBody svg, .panel h2 svg { flex: none; color: var(--teal); }
-.cardFooter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 12px; margin-top: auto; }
+.cardFooter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; margin-top: auto; border-top: 1px solid var(--line); }
 .cardFooter div { display: grid; gap: 2px; }
-.cardFooter small { color: var(--slate); font-size: 10px; }
-.cardFooter strong { font-size: 21px; letter-spacing: -.04em; }
+.cardFooter small { color: var(--slate); font-size: 11px; }
+.cardFooter strong { font-size: 20px; letter-spacing: -.035em; }
+.bookingLink { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 13px; font-weight: 700; color: var(--navy); }
+.bookingLink:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 760px) {
+  .featured .cardBody { display: grid; grid-template-columns: minmax(0, 1fr) 156px; column-gap: 20px; }
+  .featured .cardBody > :not(.cardFooter) { grid-column: 1; }
+  .featured .tripFacts { margin-bottom: 0; }
+  .featured .cardFooter { grid-column: 2; grid-row: 1 / span 4; align-self: stretch; align-content: center; justify-content: flex-start; margin: 0; padding: 0 0 0 16px; border-top: 0; border-left: 1px solid var(--line); }
+}
 .detailsGrid { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); gap: 14px; align-items: start; margin-top: 16px; }
 .stack { display: grid; gap: 14px; }
 .panel, .loading { padding: clamp(16px, 3vw, 24px); }
@@ -49,4 +64,4 @@
 .price dd { margin: 0; font-weight: 600; white-space: nowrap; }
 .empty { padding: 32px; display: grid; justify-items: center; text-align: center; }
 .empty > svg { color: var(--teal); margin-bottom: 7px; }
-@media(max-width: 670px) { .detailsGrid { grid-template-columns: 1fr; } .hero { min-height: 210px; } .hero::after { background: linear-gradient(90deg,#06172af2,#06172a91); } }
+@media(max-width: 670px) { .detailsGrid { grid-template-columns: 1fr; } .tripCard { gap: 9px; } .tripIcon { width: 35px; height: 35px; } }

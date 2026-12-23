@@ -13,6 +13,7 @@ import { bookingAction, checkSelectedFlight, checkSelectedRoom, comparisonPositi
 import { AnalyticsConsent } from "@/components/conversation/AnalyticsConsent";
 import { useChatAnalytics } from "@/components/conversation/useChatAnalytics";
 import { InChatCheckout } from "@/components/conversation/InChatCheckout";
+import type { CheckoutParty } from "@/lib/demo-travellers";
 import { demoTripCheckoutKey, getDemoTrip } from "@/lib/demo-booking";
 import { filterMetadata } from "@/lib/analytics/travel-events";
 import { budgetBand, type EventMeta, type Filter } from "@/lib/analytics/events";
@@ -139,7 +140,10 @@ export function ChatClient({ id }: { id: string }) {
   const [compareFlights, setCompareFlights] = useState<Flight[]>([]);
   const [compareStays, setCompareStays] = useState<Stay[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkout, setCheckout] = useState<{
+    flight?: Flight; stay?: Stay; flightQuery: TripQuery | null; hotelQuery: TripQuery | null; expiresAt: number;
+  } | null>(null);
+  const checkoutParty = useRef<CheckoutParty | undefined>(undefined);
   const stayDetailsRef=useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const compareRef = useRef<HTMLDivElement>(null);
@@ -544,7 +548,7 @@ export function ChatClient({ id }: { id: string }) {
           setStayView(saved.stayView === "map" ? "map" : "list"); setStayFilters(saved.stayFilters ?? {});
           setPicked({...saved.picked,stay:restoredHotel ? saved.picked?.stay : undefined}); setKind(saved.kind === "stays" || saved.kind !== "flights" && saved.result?.query?.kind === "hotel" ? "stays" : "flights"); setTab("chat"); setSideView(saved.sideView === "cart" ? "cart" : "results");
           expiresAt.current = Number(saved.expiresAt) || Date.now();
-          setSecondsLeft(Math.max(0, Math.floor((expiresAt.current - Date.now()) / 1000)));
+          setSecondsLeft(Math.max(0, Math.ceil((expiresAt.current - Date.now()) / 1000)));
           nextId.current = restored.length + 1;
           setHydrated(true); return;
         }
@@ -605,8 +609,10 @@ export function ChatClient({ id }: { id: string }) {
 
   useEffect(() => {
     if (!result) return;
-    const t = window.setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => window.clearInterval(t);
+    const update = () => setSecondsLeft(Math.max(0, Math.ceil((expiresAt.current - Date.now()) / 1000)));
+    const t = window.setInterval(update, 1000);
+    document.addEventListener("visibilitychange", update);
+    return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", update); };
   }, [result]);
 
   useEffect(() => {
@@ -626,14 +632,15 @@ export function ChatClient({ id }: { id: string }) {
   function onSubmit(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();
     // Read the live form value, including the final character before Enter.
-    send(String(new FormData(e.currentTarget).get('message')??composerRef.current?.value??draft));
+    send(String(new FormData(e.currentTarget).get('message')??composerRef.current?.value??draft), true);
   }
-  function send(value:string){
+  function send(value:string, clearDraft = false){
     const text=value.trim();
     if(!text)return;
     record('message_sent');
     say('user',text);
-    setDraft('');setSendSequence(sequence=>sequence+1);
+    if (clearDraft) setDraft('');
+    setSendSequence(sequence=>sequence+1);
     setQueue(items=>[...items,text]);
   }
 
@@ -726,6 +733,7 @@ export function ChatClient({ id }: { id: string }) {
     setStayDraft(null);
     setSideView("results");
     setTab("chat");
+    setFlightsExpanded(true);
     requestAnimationFrame(() => scrollChatElement(shortlistRef.current));
   }
 
@@ -764,7 +772,10 @@ export function ChatClient({ id }: { id: string }) {
     if (!confirmed && picked.flight && Date.now() >= expiresAt.current) return;
     if (!confirmed) telemetry.beginBooking(picked.flight ? "flight" : "hotel");
     if (!confirmed) telemetry.bookingStage("guests");
-    setCheckoutOpen(true);
+    setCheckout({
+      ...picked, flightQuery: picked.flight ? result.query : null,
+      hotelQuery, expiresAt: expiresAt.current,
+    });
   }
 
   useEffect(() => {
@@ -780,7 +791,7 @@ export function ChatClient({ id }: { id: string }) {
   }, [hydrated, result, picked]);
 
   function closeCheckout() {
-    setCheckoutOpen(false);
+    setCheckout(null);
     telemetry.endBooking("booking_abandoned", "left");
   }
 
@@ -952,7 +963,7 @@ m.role === "user" ? (
 
               </div>
             </div>}
-            {!searching && !flightDraft && !stayDraft && kind === "stays" && hotelQuery && <div className="conversation-stays">
+            {!searching && !flightDraft && !stayDraft && kind === "stays" && hotelQuery && <div className="conversation-stays" ref={shortlistRef}>
               {stayBudgetLabel && <p className="results-meta">{stayBudgetLabel} · {currency}</p>}
               {visibleStays.length === 0 && <div className="workspace-empty"><h3>No stays match your filters</h3><p>Your dates and room details are saved.</p><button type="button" className="btn-outline sm" onClick={clearStayFilters}>Clear hotel filters</button></div>}
               <div className="conversation-results-heading" data-mylz-search={searchIds.hotel} data-mylz-product="hotel" data-mylz-count={visibleStays.length}><p>{visibleStays.length} stays · {stayCityName(hotelQuery)} · {fmtShort(hotelQuery.date)}–{fmtShort(hotelQuery.returnDate!)} · {hotelQuery.rooms ?? 1} room{hotelQuery.rooms === 1 ? "" : "s"}</p></div>
@@ -1210,9 +1221,9 @@ m.role === "user" ? (
 
       {details && q && <FlightDetailsPopup flight={details} query={q} format={format} selected={picked.flight?.id===details.id} expired={expired} onClose={()=>setDetails(null)} onSelect={()=>selectFlight(details)}/>}
 
-      {checkoutOpen && result && <InChatCheckout
-        id={id} {...picked} flightQuery={picked.flight ? result.query : null} hotelQuery={hotelQuery}
-        expiresAt={expiresAt.current} onClose={closeCheckout}
+      {checkout && <InChatCheckout
+        id={id} {...checkout} onClose={closeCheckout}
+        savedParty={checkoutParty.current} onPartySaved={party => { checkoutParty.current = party; }}
         onExplore={() => { closeCheckout(); showTripOptions(); }}
         onNewChat={() => { closeCheckout(); router.push(createChat("")); }}
         onPayment={() => telemetry.bookingStage("checkout")}

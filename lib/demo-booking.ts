@@ -20,7 +20,7 @@ type DemoReceipt = {
   confirmedAt: number;
   leadGuest: string;
   passengers?: string[];
-  payment: { currency: string; method: DemoPaymentMethod; roomTotal: string; flightTotal?: string; fees: string; total: string; cityTax: string };
+  payment: { currency: string; method: DemoPaymentMethod; roomTotal: string; flightTotal?: string; baggage?: string; fees: string; total: string; cityTax: string };
 };
 
 type DemoHotelDetails = {
@@ -45,6 +45,7 @@ export type DemoFlightDetails = {
   guests: string;
   cabin: string;
   bagAllowance: string;
+  extraBags?: number;
   legs: { route: string; date: string; arrivalDate: string; departure: string; arrival: string; number: string; airline?: string }[];
 };
 

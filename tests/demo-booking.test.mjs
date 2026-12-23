@@ -92,3 +92,21 @@ test('a combined demo receipt preserves both products and declined test payments
   assert.deepEqual(getDemoTrip(bookings, receipt.reference), receipt);
   assert.deepEqual(listDemoTrips(bookings), [receipt]);
 });
+
+test('traveller details adapt to flights, room assignments and the lead contact', async () => {
+  const { emptyTraveller, fictionalTraveller, travellerError, travellerSlots } = await import('../lib/demo-travellers.ts');
+  const date = '2027-02-12';
+  const lastFlight = '2027-02-18';
+  const phone = '+1 202 555 0142';
+  const hotel = { adults: 2, children: 1, rooms: 2 };
+  const slots = travellerSlots({ adults: 1, children: 1 }, hotel);
+  assert.deepEqual(slots.map(({ child, flying, room }) => [child, flying, room]), [[false, true, 1], [false, false, 2], [true, true, 1]]);
+  assert.match(travellerError(emptyTraveller, slots[0], date, lastFlight), /name and gender/);
+  const adult = fictionalTraveller(slots[0], 0, date);
+  assert.equal(travellerError(adult, slots[0], date, lastFlight, { email: 'demo@example.com', phone }), '');
+  assert.match(travellerError({ ...adult, passportExpiry: date }, slots[0], date, lastFlight), /expiry/);
+  assert.match(travellerError(adult, slots[2], date, lastFlight), /under 18/);
+  assert.match(travellerError(adult, slots[0], date, lastFlight, { email: 'demo@example.com', phone: '2025550142' }), /country code/);
+  const hotelSlot = travellerSlots(null, hotel)[0];
+  assert.equal(travellerError({ ...adult, passport: '', passportExpiry: '', nationality: '' }, hotelSlot, date), '');
+});

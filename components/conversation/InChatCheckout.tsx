@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, BedDouble, Check, CircleCheck, CreditCard, LoaderCircle, LockKeyhole, Plane, Wallet, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BedDouble, Check, CreditCard, LoaderCircle, LockKeyhole, Luggage, Plane, Wallet, X } from "lucide-react";
 import { useCurrency } from "@/components/CurrencyProvider";
+import { cityForPlace } from "@/lib/airports";
+import { DEMO_BAG_PRICE_GBP, emptyTraveller, fictionalTraveller, travellerError, travellerSlots, type CheckoutParty, type TravellerDetails } from "@/lib/demo-travellers";
+import { CheckoutTravellers } from "./CheckoutTravellers";
 import { fmtLong } from "@/lib/dates";
 import { demoFlightSegments, travellersText, type Flight, type Stay, type TripQuery } from "@/lib/demo";
 import { demoTripCheckoutKey, getDemoTrip, saveDemoTrip, testPaymentOutcome, demoPaymentLabels, type DemoFlightDetails, type DemoPaymentMethod, type DemoTrip } from "@/lib/demo-booking";
@@ -20,23 +23,30 @@ type Props = {
   onClose: () => void;
   onExplore: () => void;
   onNewChat: () => void;
+  savedParty?: CheckoutParty;
+  onPartySaved: (party: CheckoutParty) => void;
   onPayment: () => void;
   onConfirmed: (trip: DemoTrip) => void;
 };
 
 const fullDate = (date: string) => fmtLong(date) + " " + date.slice(0, 4);
-const guestAt = (index: number) => ({ given: index ? `Traveller ${index + 1}` : "Demo", family: "Guest" });
+type CheckoutStage = "travellers" | "baggage" | "payment";
 
-export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expiresAt, onClose, onExplore, onNewChat, onPayment, onConfirmed }: Props) {
+export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expiresAt, onClose, onExplore, onNewChat, savedParty, onPartySaved, onPayment, onConfirmed }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const stageTitle = useRef<HTMLHeadingElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const { currency, format } = useCurrency();
   const checkoutKey = demoTripCheckoutKey(id, flight, flightQuery, stay, hotelQuery);
-  const [stage, setStage] = useState<"travellers" | "payment">("travellers");
+  const slots = travellerSlots(flight ? flightQuery : null, stay ? hotelQuery : null);
+  const partyKinds = slots.map(slot => slot.child ? "C" : "A").join("");
+  const reusableParty = savedParty?.kinds === partyKinds ? savedParty : undefined;
+  const [stage, setStage] = useState<CheckoutStage>("travellers");
   const [receipt, setReceipt] = useState<DemoTrip | null>(null);
-  const [travellers, setTravellers] = useState(() => Array.from({ length: flight && flightQuery ? flightQuery.adults + flightQuery.children : 1 }, () => ({ given: "", family: "" })));
-  const [email, setEmail] = useState("");
+  const [travellers, setTravellers] = useState(() => slots.map(() => ({ ...emptyTraveller })));
+  const [contact, setContact] = useState({ email: "", phone: "" });
+  const [activeTraveller, setActiveTraveller] = useState<number | null>(0);
+  const [baggage, setBaggage] = useState<Record<number, number>>({});
   const [method, setMethod] = useState<DemoPaymentMethod>("card");
   const [scenario, setScenario] = useState("approve");
   const [submitting, setSubmitting] = useState(false);
@@ -62,7 +72,8 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
   }, [checkoutKey, expiresAt, flight]);
 
   useEffect(() => {
-    stageTitle.current?.focus();
+    if (dialog.current) dialog.current.scrollTop = 0;
+    stageTitle.current?.focus({ preventScroll: true });
   }, [stage, receipt]);
 
   const quote = bookingReviewData(flight, stay);
@@ -76,18 +87,52 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
   } : undefined;
   const hotel = stay && hotelQuery ? hotelInfo(stay, hotelQuery) : undefined;
   const booking = stay?.booking;
-  const place = hotelQuery && stay ? hotelQuery.to.label : flightInfo?.destination;
-  const due = format(quote.subtotal);
+  const place = hotelQuery && stay ? cityForPlace(hotelQuery.to.code)?.city ?? hotelQuery.to.label : flightInfo?.destination;
+  const flightDate = legs[0]?.depDate;
+  const passportThrough = legs.at(-1)?.arrDate;
+  const bags = Object.values(baggage).reduce((total, count) => total + count, 0);
+  const bagPrice = DEMO_BAG_PRICE_GBP * legs.length;
+  const bagTotal = bags * bagPrice;
+  const due = format(quote.subtotal + bagTotal);
+  const steps: CheckoutStage[] = flight ? ["travellers", "baggage", "payment"] : ["travellers", "payment"];
+  const stepLabel = { travellers: "Travellers", baggage: "Luggage", payment: "Payment" };
+  const stageHeading = { travellers: flight ? "Who’s flying?" : "Who’s checking in?", baggage: "Luggage", payment: "Review and pay" };
+
+  function validate(index: number) {
+    const slot = slots[index];
+    return travellerError(travellers[index], slot, (slot.flying ? flightDate : hotelQuery?.date) ?? flightDate ?? "",
+      slot.flying ? passportThrough : undefined, index === 0 ? contact : undefined);
+  }
+
+  function changeTraveller(index: number, field: keyof TravellerDetails, value: string) {
+    setError("");
+    setTravellers(people => people.map((person, i) => i === index ? { ...person, [field]: value } : person));
+  }
+
+  function fillTravellers() {
+    setTravellers(slots.map((slot, index) => fictionalTraveller(slot, index, (slot.flying ? flightDate : hotelQuery?.date) ?? flightDate ?? "")));
+    setContact({ email: "demo.guest@example.com", phone: "+1 202 555 0142" });
+    setActiveTraveller(null);
+    setError("");
+  }
+
+  function showPayment() {
+    onPayment();
+    setStage("payment");
+  }
 
   function next(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (travellers.some(({ given, family }) => !given.trim() || !family.trim())) {
-      setError("Enter a first and last name for each traveller.");
+    const invalid = slots.findIndex((_, index) => Boolean(validate(index)));
+    if (invalid !== -1) {
+      setActiveTraveller(invalid);
+      setError(`${slots[invalid].label}. ${validate(invalid)}`);
       return;
     }
     setError("");
-    onPayment();
-    setStage("payment");
+    onPartySaved({ travellers, contact, kinds: partyKinds });
+    if (flight) setStage("baggage");
+    else showPayment();
   }
 
   function pay() {
@@ -107,7 +152,7 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
       const details = {
         leadGuest: names[0], passengers: names,
         payment: { currency, method, roomTotal: format(quote.stayTotal), flightTotal: format(quote.flightTotal),
-          fees: format(0), total: due, cityTax: format(quote.separateCityTax ?? 0) },
+          fees: format(0), ...(bags ? { baggage: format(bagTotal) } : {}), total: due, cityTax: format(quote.separateCityTax ?? 0) },
       };
       const hotelDetails = stay && booking && hotel && hotelQuery?.returnDate ? {
         hotel: { name: stay.name, address: hotel.address, photo: hotel.photos[0] },
@@ -117,7 +162,7 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
             ? `Free cancellation until ${fullDate(booking.cancelUntil)}. ${format(booking.cancellationFeeGBP)} fee after.`
             : "Non-refundable room rate." },
       } : undefined;
-      const trip = flightInfo ? { ...details, ...hotelDetails, flight: flightInfo } : hotelDetails && { ...details, ...hotelDetails };
+      const trip = flightInfo ? { ...details, ...hotelDetails, flight: { ...flightInfo, extraBags: bags } } : hotelDetails && { ...details, ...hotelDetails };
       if (!trip) { setError("This selection couldn’t be booked. Return to your trip and choose a room or flight."); return; }
       let saved: DemoTrip;
       let existing: DemoTrip | null;
@@ -141,16 +186,21 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
     <button type="button" className={ui.close} aria-label={receipt ? "Close confirmation" : "Close checkout"} disabled={submitting} onClick={onClose}><X size={21} /></button>
     {receipt ? <div className={ui.thankYou}>
       <div className={ui.successHero}>
-        <span className={ui.successIcon}><CircleCheck size={31} aria-hidden="true" /></span>
-        <p className={ui.kicker}>DEMO BOOKING CONFIRMED</p>
-        <h2 id="checkout-stage-title" ref={stageTitle} tabIndex={-1}>Thank you, {receipt.leadGuest.split(" ")[0]}.</h2>
-        <p>Your {receipt.flight && receipt.hotel ? "flight and stay" : receipt.flight ? "flight" : "stay"} is confirmed in the demo and saved to My Trips.</p>
+        <span className={ui.successIcon}><Check size={20} strokeWidth={2.2} aria-hidden="true" /></span>
+        <div>
+          <h2 id="checkout-stage-title" ref={stageTitle} tabIndex={-1}>Booking confirmed</h2>
+          <p>Thanks, {receipt.leadGuest.split(" ")[0]}. Your demo booking is saved in My Trips.</p>
+        </div>
       </div>
       <div className={ui.receipt}>
-        <div><span>Booking reference</span><strong>{receipt.reference}</strong></div>
-        <div><span>Demo amount paid</span><strong>{receipt.payment.total}</strong></div>
-        {receipt.flight && <p><Plane size={17} aria-hidden="true" /> {receipt.flight.route} · {fmtLong(receipt.flight.legs[0].date)}</p>}
-        {receipt.hotel && receipt.stay && <p><BedDouble size={17} aria-hidden="true" /> {receipt.hotel.name} · {fmtLong(receipt.stay.checkIn)} to {fmtLong(receipt.stay.checkOut)}</p>}
+        <div className={ui.receiptItems}>
+          {receipt.flight && <div className={ui.receiptItem}><Plane size={18} aria-hidden="true" /><div><strong>{receipt.flight.route}</strong><span>{receipt.flight.airline} · {fmtLong(receipt.flight.legs[0].date)}</span></div></div>}
+          {receipt.hotel && receipt.stay && <div className={ui.receiptItem}><BedDouble size={18} aria-hidden="true" /><div><strong>{receipt.hotel.name}</strong><span>{fmtLong(receipt.stay.checkIn)} – {fmtLong(receipt.stay.checkOut)}</span></div></div>}
+        </div>
+        <dl className={ui.receiptMeta}>
+          <div><dt>Booking reference</dt><dd>{receipt.reference}</dd></div>
+          <div><dt>Demo amount paid</dt><dd>{receipt.payment.total}</dd></div>
+        </dl>
       </div>
       <div className={ui.successActions}>
         <button type="button" className="btn-dark sm" onClick={onNewChat}>Start New Chat <ArrowRight size={16} /></button>
@@ -158,29 +208,44 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
       </div>
     </div> : <>
       <header className={ui.header}>
-        <p className={ui.kicker}>MYLZ CHECKOUT <span>DEMO</span></p>
-        <h2 id="checkout-stage-title" ref={stageTitle} tabIndex={-1}>{stage === "travellers" ? (flight ? "Who’s flying?" : "Who’s checking in?") : "Review and pay"}</h2>
+        <p className={ui.kicker}>Checkout <span>Demo</span></p>
+        <h2 id="checkout-stage-title" ref={stageTitle} tabIndex={-1}>{stageHeading[stage]}</h2>
         <ol className={ui.steps} aria-label="Checkout progress">
-          <li aria-current={stage === "travellers" ? "step" : undefined}><span>{stage === "payment" ? <Check size={13} aria-label="Complete" /> : "1"}</span>Travellers</li>
-          <li aria-current={stage === "payment" ? "step" : undefined}><span>2</span>Payment</li>
+          {steps.map((step, index) => <li key={step} aria-current={stage === step ? "step" : undefined}>
+            <span>{index < steps.indexOf(stage) ? <Check size={13} aria-label="Complete" /> : index + 1}</span>{stepLabel[step]}
+          </li>)}
         </ol>
       </header>
-      <form id="in-chat-booking" className={ui.form} onSubmit={stage === "travellers" ? next : event => { event.preventDefault(); pay(); }}>
+      <form className={ui.form} noValidate onSubmit={event => {
+        if (stage === "travellers") next(event);
+        else {
+          event.preventDefault();
+          if (stage === "baggage") showPayment();
+          else pay();
+        }
+      }}>
         <div className={ui.body}>
-          <section className={ui.fieldsPanel} aria-label={stage === "travellers" ? "Traveller details" : "Payment options"}>
-            {stage === "travellers" ? <>
-              <div className={ui.sectionHead}><h3>Traveller details</h3><button type="button" className={ui.demoFill} onClick={() => {
-                setTravellers(travellers.map((_, i) => guestAt(i))); setEmail("demo.guest@example.com"); setError("");
-              }}>Demo Fill</button></div>
-              <p className={ui.muted}>Use fictional details. Traveller names are saved with this demo booking.</p>
-              {travellers.map((person, index) => <fieldset key={index} className={ui.person}>
-                <legend>{index ? `Traveller ${index + 1}` : "Lead traveller"}</legend>
-                <div className={ui.fields}>{(["given", "family"] as const).map(field => <label key={field}>{field === "given" ? "First name" : "Last name"}<input required maxLength={70} autoComplete="off" value={person[field]} onChange={event => {
-                  const value = event.currentTarget.value;
-                  setTravellers(items => items.map((item, i) => i === index ? { ...item, [field]: value } : item));
-                }}/></label>)}</div>
-              </fieldset>)}
-              <label className={ui.email}>Contact email<input required maxLength={120} type="email" autoComplete="off" value={email} onChange={event => setEmail(event.currentTarget.value)} /></label>
+          <section className={ui.fieldsPanel} aria-label={stepLabel[stage]}>
+            {stage === "travellers" ? <CheckoutTravellers slots={slots} travellers={travellers} contact={contact}
+              active={activeTraveller} passportThrough={passportThrough} validate={validate} error={error} onActive={setActiveTraveller}
+              onChange={changeTraveller} onContact={(field, value) => { setError(""); setContact(current => ({ ...current, [field]: value })); }}
+              onFill={fillTravellers} onReuse={reusableParty ? () => {
+                setTravellers(reusableParty.travellers);
+                setContact(reusableParty.contact);
+                setActiveTraveller(null);
+                setError("");
+              } : undefined} />
+            : stage === "baggage" ? <>
+              <div className={ui.sectionHead}><h3>Checked baggage</h3></div>
+              <p className={ui.muted}>{flightInfo?.bagAllowance}. Add up to two extra checked bags per traveller for {format(bagPrice)} each across your itinerary.</p>
+              <div className={ui.bagList}>{slots.map((slot, index) => slot.flying && <label key={index}>
+                <Luggage size={19} aria-hidden="true" />
+                <span>{travellers[index].given} {travellers[index].family}</span>
+                <select value={baggage[index] ?? 0} aria-label={`Extra bags for ${travellers[index].given} ${travellers[index].family}`}
+                  onChange={event => { const count = Number(event.target.value); setBaggage(current => ({ ...current, [index]: count })); }}>
+                  <option value="0">No extra bags</option><option value="1">1 extra bag</option><option value="2">2 extra bags</option>
+                </select>
+              </label>)}</div>
             </> : <>
               <div className={ui.guestSummary}><div><span>Lead traveller</span><strong>{travellers[0].given} {travellers[0].family}</strong></div><button type="button" className="link-btn" disabled={submitting} onClick={() => { setError(""); setStage("travellers"); }}>Edit details</button></div>
               <fieldset className={ui.methods} disabled={submitting}>
@@ -195,11 +260,11 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
                 <label><input type="checkbox" checked={scenario === "decline"} disabled={submitting} onChange={event => setScenario(event.currentTarget.checked ? "decline" : "approve")} /> Decline the next card payment</label>
               </details>}
             </>}
-            {(error || expired) && <p className={ui.error} role="alert">{expired ? "This sample flight expired. Close checkout and refresh flight options to continue." : error}</p>}
+            {((error && stage !== "travellers") || expired) && <p className={ui.error} role="alert">{expired ? "This sample flight expired. Close checkout and refresh flight options to continue." : error}</p>}
             {submitting && <p className={ui.muted} role="status">Processing your test payment…</p>}
           </section>
           <aside className={ui.summary} aria-label="Trip and price summary">
-            <p className={ui.kicker}>YOUR TRIP</p>
+            <p className={ui.kicker}>Trip summary</p>
             <h3>{place ?? "Trip summary"}</h3>
             {flightInfo && <div className={ui.segment}><Plane size={19} aria-hidden="true" /><div><strong>{flightInfo.route}</strong><span>{flightInfo.airline} · {flightInfo.cabin} · {flightInfo.guests}</span>
               {flightInfo.legs.map((leg, i) => <span key={i}>{flightInfo.legs.length > 1 && leg.route + " · "}{leg.airline !== flightInfo.airline && leg.airline + " · "}{fullDate(leg.date)} · {leg.departure}–{leg.arrival}{leg.date !== leg.arrivalDate ? " (+1 day)" : ""}</span>)}
@@ -210,6 +275,7 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
             <dl className={ui.summaryPrice}>
               {flight && <div><dt>Flights</dt><dd>{format(quote.flightTotal)}</dd></div>}
               {stay && <div><dt>Stay</dt><dd>{format(quote.stayTotal)}</dd></div>}
+              {bags > 0 && <div><dt>Extra checked baggage</dt><dd>{format(bagTotal)}</dd></div>}
               <div className={ui.due}><dt>Demo total</dt><dd>{due}</dd></div>
               {quote.separateCityTax !== undefined && <div><dt>Estimated tax at property</dt><dd>{format(quote.separateCityTax)}</dd></div>}
             </dl>
@@ -218,9 +284,9 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
         <footer className={ui.footer}>
           <p><LockKeyhole size={15} aria-hidden="true" /> Test payment only. No real charge.</p>
           <div>
-            {stage === "payment" && <button className="link-btn" type="button" disabled={submitting} onClick={() => { setError(""); setStage("travellers"); }}><ArrowLeft size={16} /> Back</button>}
+            {stage !== "travellers" && <button className="link-btn" type="button" disabled={submitting} onClick={() => { setError(""); setStage(stage === "payment" && flight ? "baggage" : "travellers"); }}><ArrowLeft size={16} /> Back</button>}
             <button className="btn-dark sm" type="submit" disabled={submitting || expired}>
-              {submitting ? <><LoaderCircle className={ui.spinner} size={17} /> Processing…</> : stage === "travellers" ? <>Continue to payment <ArrowRight size={16} /></> : `Pay ${due} · Demo`}
+              {submitting ? <><LoaderCircle className={ui.spinner} size={17} /> Processing…</> : stage === "payment" ? `Pay ${due} · Demo` : <>{stage === "travellers" && flight ? "Continue to luggage" : "Continue to payment"} <ArrowRight size={16} /></>}
             </button>
           </div>
         </footer>
