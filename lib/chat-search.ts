@@ -11,7 +11,6 @@ export type ChatSearch = {
   amendment?: boolean;
   recheckFlight?: Flight;
   recheckStay?: Stay;
-  stayAfterFlight?: string;
   discovery?: { origin?: string; departure?: string };
 };
 
