@@ -20,3 +20,21 @@ const guests=s('Make it three guests.',today,hotel);assert.equal(guests.adults,2
 const luxury=parseStayFilters('I want a luxury hotel instead.',{},1);assert.equal(luxury.style,'luxury');
 const cheaper=parseStayFilters('Show me cheaper hotels.',{},1,100);assert.equal(cheaper.budgetPerNight,80);
 console.log('PASS: custom typed routes, destination statements/amendments, date sentences, children, rupee budgets, guest changes and cheaper/luxury preferences.');
+
+const {updateFlightPreferences, matchingSampleFlights, classifyChatIntent} = await import('../lib/chat-intent.ts');
+const flightContext = { today, mode: 'flights', hasFlights: true };
+const refine = 'Show me two more after 8 pm, same budget.';
+assert.deepEqual(classifyChatIntent(refine, flightContext), {kind: 'flight', action: 'refine'});
+const original = updateFlightPreferences({},'Mumbai to Dubai Friday after 6 pm, nonstop, under ₹22,000.',107);
+const refined = updateFlightPreferences(original,refine,107);
+assert.equal(refined.stops, 'direct');
+assert.equal(refined.budget, original.budget);
+assert.equal(refined.time, 'after 8 pm');
+const sample = [
+ {id:'before', depMin:1199, stops:0,priceGBP:110},
+ {id:'exact', depMin:1200, stops:0,priceGBP:110},
+ {id:'late', depMin:1205, stops:0,priceGBP:110},
+ {id:'over', depMin:1206, stops:0,priceGBP:240},
+ {id:'stop', depMin:1210, stops:1,priceGBP:110},
+];
+assert.deepEqual(matchingSampleFlights(sample,refined).map(item=>item.id),['late']);

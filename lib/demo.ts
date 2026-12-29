@@ -28,6 +28,7 @@ export type Flight = {
   airline: string;
   flightNo: string;
   cabin: Cabin;
+  originalCabin?: Cabin;
   fromCode: string;
   fromCity: string;
   toCode: string;
@@ -413,17 +414,32 @@ export function discoverTrips(prompt: string, originCode: string, todayISO: stri
 }
 
 /** Complete a selected sample itinerary with a deterministic demo return segment. */
+// Keep the sampled schedule fixed when comparing cabins on an existing itinerary.
+export function cabinFare(flight: Flight, cabin: Cabin): Flight {
+  if (flight.cabin === cabin) return flight;
+  const premium = cabin !== "Economy";
+  const business = cabin === "Business" || cabin === "First";
+  return {
+    ...flight, originalCabin: flight.originalCabin ?? flight.cabin, cabin,
+    priceGBP: Math.round(flight.priceGBP * CABIN_FACTOR[cabin] / CABIN_FACTOR[flight.cabin]),
+    carryOn: business ? 2 : premium ? 1 : 0,
+    checked: business ? 2 : premium ? 1 : 0,
+    refundable: business, changeFeeGBP: business ? 0 : premium ? 49 : null,
+    onward: flight.onward && cabinFare(flight.onward, cabin),
+  };
+}
+
 export function demoFlightSegments(flight: Flight, query: TripQuery): Flight[] {
   if (flight.onward) return [flight, flight.onward];
   if (query.tripType !== "return" || !query.returnDate || !query.from) return [flight];
   const returns = makeFlights({
-    ...query, from: query.to, to: query.from, date: query.returnDate,
+    ...query, cabin: flight.originalCabin ?? query.cabin, from: query.to, to: query.from, date: query.returnDate,
     tripType: "one-way", returnDate: undefined, onward: undefined,
   });
   const preferred = returns.find(option => option.airline === flight.airline &&
     option.fromCode === flight.toCode && option.toCode === flight.fromCode);
   const inbound = preferred ?? returns.find(option => option.airline === flight.airline) ?? returns[0];
-  return inbound ? [flight, inbound] : [flight];
+  return inbound ? [flight, cabinFare(inbound, flight.cabin)] : [flight];
 }
 
 export function runSearch(prompt: string, query: TripQuery | null, todayISO: string, originCode = "LON", rate = 1): SearchResult {
@@ -464,6 +480,12 @@ export function applyFollowUp(text: string, all: Flight[], current: Flight[], ra
   if (limit !== undefined) {
     list = list.filter((f) => f.priceGBP <= limit);
     notes.push("within your budget");
+  }
+  const threshold = t.match(/\b(after|before)\s*(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/);
+  if (threshold) {
+    const minutes = ((Number(threshold[2]) % 12) + (threshold[4] === "pm" ? 12 : 0)) * 60 + Number(threshold[3] ?? 0);
+    list = list.filter(f => threshold[1] === "after" ? f.depMin > minutes : f.depMin < minutes);
+    notes.push(threshold[0]);
   }
   if (/\bevening\b|\b(?:at night|night departures?|night flights?)\b/.test(t)) { list = list.filter((f) => f.depMin >= 17 * 60); notes.push("evening departures"); }
   if (/\bmorning\b/.test(t)) { list = list.filter((f) => f.depMin < 12 * 60); notes.push("morning departures"); }

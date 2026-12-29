@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, BedDouble, Check, CreditCard, LoaderCircle, LockKeyhole, Luggage, Plane, Wallet, X } from "lucide-react";
+import Link from "next/link";
+import { DESTINATION_PHOTOS } from "@/lib/assets";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { cityForPlace } from "@/lib/airports";
 import { DEMO_BAG_PRICE_GBP, emptyTraveller, fictionalTraveller, travellerError, travellerSlots, type CheckoutParty, type TravellerDetails } from "@/lib/demo-travellers";
@@ -30,7 +32,7 @@ type Props = {
 };
 
 const fullDate = (date: string) => fmtLong(date) + " " + date.slice(0, 4);
-type CheckoutStage = "travellers" | "baggage" | "payment";
+type CheckoutStage = "travellers" | "payment";
 
 export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expiresAt, onClose, onExplore, onNewChat, savedParty, onPartySaved, onPayment, onConfirmed }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -54,10 +56,6 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     try {
       const reference = sessionStorage.getItem(checkoutKey);
       if (reference) setReceipt(getDemoTrip(localStorage, reference));
@@ -66,14 +64,23 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
     return () => {
       window.clearTimeout(timer.current);
       window.clearTimeout(hold);
-      element?.close();
-      document.body.style.overflow = previousOverflow;
+
     };
   }, [checkoutKey, expiresAt, flight]);
 
   useEffect(() => {
-    if (dialog.current) dialog.current.scrollTop = 0;
+    const element = dialog.current;
+    if (!element) return;
+    if (receipt) element.showModal();
+    else {
+      element.show();
+      const pane = element.closest<HTMLElement>(".chat-transcript");
+      if (pane) {
+        pane.scrollTop += element.getBoundingClientRect().top - pane.getBoundingClientRect().top - 12;
+      }
+    }
     stageTitle.current?.focus({ preventScroll: true });
+    return () => element.close();
   }, [stage, receipt]);
 
   const quote = bookingReviewData(flight, stay);
@@ -94,9 +101,9 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
   const bagPrice = DEMO_BAG_PRICE_GBP * legs.length;
   const bagTotal = bags * bagPrice;
   const due = format(quote.subtotal + bagTotal);
-  const steps: CheckoutStage[] = flight ? ["travellers", "baggage", "payment"] : ["travellers", "payment"];
-  const stepLabel = { travellers: "Travellers", baggage: "Luggage", payment: "Payment" };
-  const stageHeading = { travellers: flight ? "Who’s flying?" : "Who’s checking in?", baggage: "Luggage", payment: "Review and pay" };
+  const steps: CheckoutStage[] = ["travellers", "payment"];
+  const stepLabel = { travellers: "Travellers", payment: "Payment" };
+  const stageHeading = { travellers: flight ? "Who’s flying?" : "Who’s checking in?", payment: "Review and pay" };
 
   function validate(index: number) {
     const slot = slots[index];
@@ -111,7 +118,7 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
 
   function fillTravellers() {
     setTravellers(slots.map((slot, index) => fictionalTraveller(slot, index, (slot.flying ? flightDate : hotelQuery?.date) ?? flightDate ?? "")));
-    setContact({ email: "demo.guest@example.com", phone: "+1 202 555 0142" });
+    setContact({ email: "alex@example.com", phone: "+1 202 555 0142" });
     setActiveTraveller(null);
     setError("");
   }
@@ -131,8 +138,7 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
     }
     setError("");
     onPartySaved({ travellers, contact, kinds: partyKinds });
-    if (flight) setStage("baggage");
-    else showPayment();
+    showPayment();
   }
 
   function pay() {
@@ -144,7 +150,7 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
       setSubmitting(false);
       if (flight && Date.now() >= expiresAt) { setExpired(true); return; }
       if (testPaymentOutcome(method, scenario === "decline") === "declined") {
-        setError("The test card was declined. Your details are still here. Try again with the approved test card or choose the test wallet.");
+        setError("Card declined. Try again or choose your wallet.");
         setScenario("approve");
         return;
       }
@@ -171,7 +177,7 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
         existing = reference ? getDemoTrip(localStorage, reference) : null;
         saved = existing ?? saveDemoTrip(localStorage, sessionStorage, checkoutKey, trip);
       } catch {
-        setError("This browser couldn’t save the demo booking. Check that browser storage is available, then try again.");
+        setError("This browser couldn’t save your itinerary. Check that browser storage is available, then try again.");
         return;
       }
       setReceipt(saved);
@@ -179,36 +185,38 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
     }, 850);
   }
 
-  return <dialog ref={dialog} className={`${ui.dialog} ${receipt ? ui.confirmation : ""}`} aria-labelledby="checkout-stage-title" onCancel={event => {
+  return <dialog data-lenis-prevent="" ref={dialog} data-inline-checkout={!receipt} className={`${ui.dialog} ${receipt ? ui.confirmation : ""}`} aria-labelledby="checkout-stage-title" onCancel={event => {
     event.preventDefault();
     if (!submitting) onClose();
   }}>
     <button type="button" className={ui.close} aria-label={receipt ? "Close confirmation" : "Close checkout"} disabled={submitting} onClick={onClose}><X size={21} /></button>
     {receipt ? <div className={ui.thankYou}>
       <div className={ui.successHero}>
-        <span className={ui.successIcon}><Check size={20} strokeWidth={2.2} aria-hidden="true" /></span>
+        <img alt="" src={receipt.hotel?.photo || DESTINATION_PHOTOS[flightQuery?.onward?.to.code ?? flightQuery?.to.code ?? ""] || "/images/chat/flight-at-sunset.webp"}/>
         <div>
-          <h2 id="checkout-stage-title" ref={stageTitle} tabIndex={-1}>Booking confirmed</h2>
-          <p>Thanks, {receipt.leadGuest.split(" ")[0]}. Your demo booking is saved in My Trips.</p>
+          <span className={ui.successIcon}><Check size={15} strokeWidth={2.5} aria-hidden="true"/>Saved to My Trips</span>
+          <h2 id="checkout-stage-title" ref={stageTitle} tabIndex={-1}>Thank you{receipt.leadGuest.trim() && !/^demo\b/i.test(receipt.leadGuest) ? `, ${receipt.leadGuest.trim().split(/\s+/)[0]}` : ""}!</h2>
+          <p>Your {place ? `trip to ${place}` : "itinerary"} is saved.</p>
         </div>
       </div>
       <div className={ui.receipt}>
         <div className={ui.receiptItems}>
-          {receipt.flight && <div className={ui.receiptItem}><Plane size={18} aria-hidden="true" /><div><strong>{receipt.flight.route}</strong><span>{receipt.flight.airline} · {fmtLong(receipt.flight.legs[0].date)}</span></div></div>}
-          {receipt.hotel && receipt.stay && <div className={ui.receiptItem}><BedDouble size={18} aria-hidden="true" /><div><strong>{receipt.hotel.name}</strong><span>{fmtLong(receipt.stay.checkIn)} – {fmtLong(receipt.stay.checkOut)}</span></div></div>}
+          {receipt.flight && <div className={ui.receiptItem}><Plane size={18} aria-hidden="true" /><div><strong>{receipt.flight.route}</strong><span>{receipt.flight.cabin} · {receipt.flight.guests}</span>{receipt.flight.legs.map((leg,i)=><span key={i}>{leg.airline} · {fmtLong(leg.date)} · {leg.departure}–{leg.arrival}</span>)}<span>{receipt.flight.bagAllowance}</span></div></div>}
+          {receipt.hotel && receipt.stay && <div className={ui.receiptItem}><BedDouble size={18} aria-hidden="true" /><div><strong>{receipt.hotel.name}</strong><span>{receipt.stay.room} · {receipt.stay.rate}</span><span>{fmtLong(receipt.stay.checkIn)} – {fmtLong(receipt.stay.checkOut)}</span></div></div>}
         </div>
         <dl className={ui.receiptMeta}>
           <div><dt>Booking reference</dt><dd>{receipt.reference}</dd></div>
-          <div><dt>Demo amount paid</dt><dd>{receipt.payment.total}</dd></div>
+          <div><dt>Payment preview</dt><dd>{receipt.payment.total}</dd></div>
         </dl>
       </div>
+      <div className={ui.receiptLink}><Link href="/my-trips">View in My Trips <ArrowRight size={15}/></Link></div>
       <div className={ui.successActions}>
         <button type="button" className="btn-dark sm" onClick={onNewChat}>Start New Chat <ArrowRight size={16} /></button>
         <button type="button" className="btn-outline sm" onClick={onExplore}>Explore More</button>
       </div>
     </div> : <>
       <header className={ui.header}>
-        <p className={ui.kicker}>Checkout <span>Demo</span></p>
+        <p className={ui.kicker}>Checkout <span>{steps.indexOf(stage)+1} / {steps.length}</span></p>
         <h2 id="checkout-stage-title" ref={stageTitle} tabIndex={-1}>{stageHeading[stage]}</h2>
         <ol className={ui.steps} aria-label="Checkout progress">
           {steps.map((step, index) => <li key={step} aria-current={stage === step ? "step" : undefined}>
@@ -220,11 +228,11 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
         if (stage === "travellers") next(event);
         else {
           event.preventDefault();
-          if (stage === "baggage") showPayment();
-          else pay();
+          pay();
         }
       }}>
-        <div className={ui.body}>
+        {stage === "payment" && <p className={ui.reviewLine}>Your trip to <strong>{place}</strong> comes to <strong>{due}</strong> for {slots.length} {slots.length === 1 ? "traveller" : "travellers"}. Review the details before confirming.</p>}
+        <div className={ui.body} data-payment={stage === "payment"}>
           <section className={ui.fieldsPanel} aria-label={stepLabel[stage]}>
             {stage === "travellers" ? <CheckoutTravellers slots={slots} travellers={travellers} contact={contact}
               active={activeTraveller} passportThrough={passportThrough} validate={validate} error={error} onActive={setActiveTraveller}
@@ -235,9 +243,12 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
                 setActiveTraveller(null);
                 setError("");
               } : undefined} />
-            : stage === "baggage" ? <>
-              <div className={ui.sectionHead}><h3>Checked baggage</h3></div>
-              <p className={ui.muted}>{flightInfo?.bagAllowance}. Add up to two extra checked bags per traveller for {format(bagPrice)} each across your itinerary.</p>
+            : <>
+              <div className={ui.guestSummary}><div><span>Lead traveller</span><strong>{travellers[0].given} {travellers[0].family}</strong></div><button type="button" className="link-btn" disabled={submitting} onClick={() => { setError(""); setStage("travellers"); }}>Edit details</button></div>
+              <p className={ui.muted}>{contact.email}</p>
+              {flight && <details className={ui.extras}>
+                <summary><Luggage size={17}/> {bags ? `${bags} extra bags · ${format(bagTotal)}` : "Add checked luggage"} <span>+</span></summary>
+                <p className={ui.muted}>{flightInfo?.bagAllowance}. Add up to two extra checked bags per traveller for {format(bagPrice)} each across your itinerary.</p>
               <div className={ui.bagList}>{slots.map((slot, index) => slot.flying && <label key={index}>
                 <Luggage size={19} aria-hidden="true" />
                 <span>{travellers[index].given} {travellers[index].family}</span>
@@ -246,47 +257,51 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
                   <option value="0">No extra bags</option><option value="1">1 extra bag</option><option value="2">2 extra bags</option>
                 </select>
               </label>)}</div>
-            </> : <>
-              <div className={ui.guestSummary}><div><span>Lead traveller</span><strong>{travellers[0].given} {travellers[0].family}</strong></div><button type="button" className="link-btn" disabled={submitting} onClick={() => { setError(""); setStage("travellers"); }}>Edit details</button></div>
+            </details>}
               <fieldset className={ui.methods} disabled={submitting}>
-                <legend>Test payment method</legend>
+                <legend>How would you like to pay?</legend>
                 {(["card", "wallet"] as const).map(id => <label key={id}>
                   <input type="radio" name="demo-payment" checked={method === id} onChange={() => { setMethod(id); setError(""); }} />
                   {id === "card" ? <CreditCard size={21} aria-hidden="true" /> : <Wallet size={21} aria-hidden="true" />}
-                  <span><strong>{demoPaymentLabels[id]}</strong><small>{id === "card" ? "Visa •••• 4242" : "Simulated wallet"}</small></span>
+                  <span><strong>{demoPaymentLabels[id]}</strong><small>{id === "card" ? "Visa ending in 4242" : "Travel wallet"}</small></span>
                 </label>)}
               </fieldset>
-              {method === "card" && <details className={ui.scenario}><summary>Test a declined payment</summary>
+              {method === "card" && <details className={ui.scenario}><summary>Payment troubleshooting</summary>
                 <label><input type="checkbox" checked={scenario === "decline"} disabled={submitting} onChange={event => setScenario(event.currentTarget.checked ? "decline" : "approve")} /> Decline the next card payment</label>
               </details>}
             </>}
             {((error && stage !== "travellers") || expired) && <p className={ui.error} role="alert">{expired ? "This sample flight expired. Close checkout and refresh flight options to continue." : error}</p>}
-            {submitting && <p className={ui.muted} role="status">Processing your test payment…</p>}
+            {submitting && <p className={ui.muted} role="status">Processing…</p>}
           </section>
           <aside className={ui.summary} aria-label="Trip and price summary">
-            <p className={ui.kicker}>Trip summary</p>
+            <p className={ui.kicker}>Your itinerary</p>
             <h3>{place ?? "Trip summary"}</h3>
+            {flightInfo && <div className={ui.routeLine} aria-hidden="true"><i/><Plane size={17}/><i/></div>}
             {flightInfo && <div className={ui.segment}><Plane size={19} aria-hidden="true" /><div><strong>{flightInfo.route}</strong><span>{flightInfo.airline} · {flightInfo.cabin} · {flightInfo.guests}</span>
               {flightInfo.legs.map((leg, i) => <span key={i}>{flightInfo.legs.length > 1 && leg.route + " · "}{leg.airline !== flightInfo.airline && leg.airline + " · "}{fullDate(leg.date)} · {leg.departure}–{leg.arrival}{leg.date !== leg.arrivalDate ? " (+1 day)" : ""}</span>)}
               <span>{flightInfo.bagAllowance}</span>
               {flightQuery?.returnDate && !flightInfo.legs.some(leg => leg.date === flightQuery.returnDate) && <span>Outbound only · no return flight in this selection</span>}
             </div></div>}
             {stay && hotelQuery && <div className={ui.segment}><BedDouble size={19} aria-hidden="true" /><div><strong>{stay.name}</strong><span>{booking?.roomName} · {booking?.rateName}</span><span>{fmtLong(hotelQuery.date)} to {hotelQuery.returnDate && fmtLong(hotelQuery.returnDate)} · {stay.nights} {stay.nights === 1 ? "night" : "nights"}</span><span>{travellersText(hotelQuery)} · {hotelQuery.rooms ?? 1} {(hotelQuery.rooms ?? 1) === 1 ? "room" : "rooms"}</span></div></div>}
+            {booking && <details className={ui.policy}><summary>Cancellation terms</summary>
+              <p>{booking.refundable && booking.cancelUntil ? `Cancel free until ${fullDate(booking.cancelUntil)}. ${format(booking.cancellationFeeGBP)} after that.` : "Non-refundable rate."}</p>
+            </details>}
+            {flight && <p className={ui.fareRules}>{flight.refundable ? "Refundable" : "Non-refundable"} · {flight.changeFeeGBP === null ? "Changes not allowed" : `Changes from ${format(flight.changeFeeGBP)} plus fare difference`}</p>}
             <dl className={ui.summaryPrice}>
               {flight && <div><dt>Flights</dt><dd>{format(quote.flightTotal)}</dd></div>}
               {stay && <div><dt>Stay</dt><dd>{format(quote.stayTotal)}</dd></div>}
               {bags > 0 && <div><dt>Extra checked baggage</dt><dd>{format(bagTotal)}</dd></div>}
-              <div className={ui.due}><dt>Demo total</dt><dd>{due}</dd></div>
+              <div className={ui.due}><dt>Total</dt><dd>{due}</dd></div>
               {quote.separateCityTax !== undefined && <div><dt>Estimated tax at property</dt><dd>{format(quote.separateCityTax)}</dd></div>}
             </dl>
           </aside>
         </div>
         <footer className={ui.footer}>
-          <p><LockKeyhole size={15} aria-hidden="true" /> Test payment only. No real charge.</p>
+          <p><LockKeyhole size={15} aria-hidden="true" /> Practice checkout · No charge or reservation will be made.</p>
           <div>
-            {stage !== "travellers" && <button className="link-btn" type="button" disabled={submitting} onClick={() => { setError(""); setStage(stage === "payment" && flight ? "baggage" : "travellers"); }}><ArrowLeft size={16} /> Back</button>}
+            {stage !== "travellers" && <button className="link-btn" type="button" disabled={submitting} onClick={() => { setError(""); setStage("travellers"); }}><ArrowLeft size={16} /> Back</button>}
             <button className="btn-dark sm" type="submit" disabled={submitting || expired}>
-              {submitting ? <><LoaderCircle className={ui.spinner} size={17} /> Processing…</> : stage === "payment" ? `Pay ${due} · Demo` : <>{stage === "travellers" && flight ? "Continue to luggage" : "Continue to payment"} <ArrowRight size={16} /></>}
+              {submitting ? <><LoaderCircle className={ui.spinner} size={17} /> Processing…</> : stage === "payment" ? `Confirm & pay ${due}` : <>{"Review and pay"} <ArrowRight size={16} /></>}
             </button>
           </div>
         </footer>

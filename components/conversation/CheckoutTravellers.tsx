@@ -22,9 +22,9 @@ type Props = {
 export function CheckoutTravellers({ slots, travellers, contact, active, passportThrough, error, validate, onActive, onChange, onContact, onFill, onReuse }: Props) {
   return <>
     <div className={ui.sectionHead}><h3>Traveller details</h3>
-      <button type="button" className={ui.demoFill} onClick={onFill}>Demo Fill</button>
+      <button type="button" className={ui.demoFill} onClick={onFill}>Quick fill</button>
     </div>
-    <p className={ui.muted}>Use fictional details for this demo. Only traveller names are saved with the booking.</p>
+    <p className={ui.muted}>Quick fill uses fictional traveller details.</p>
     {onReuse && <button type="button" className={`link-btn ${ui.reuse}`} onClick={onReuse}>Use previous traveller details</button>}
     {slots.map((slot, index) => {
       const person = travellers[index];

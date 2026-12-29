@@ -11,8 +11,8 @@ export function validDemoGuest(guest:{given:string;family:string;email:string;ph
 
 export type DemoPaymentMethod = "card" | "wallet";
 export const demoPaymentLabels: Record<DemoPaymentMethod, string> = {
-  card: "Test card",
-  wallet: "Test wallet",
+  card: "Credit card",
+  wallet: "Wallet",
 };
 
 type DemoReceipt = {
@@ -57,7 +57,7 @@ export function demoTripCheckoutKey(id: string, flight: Flight | undefined, flig
   if (!flight && stay && hotelQuery) return demoCheckoutKey(id, stay, hotelQuery);
   return "mylz-demo-trip-checkout:" + JSON.stringify([
     id, flight?.id, flight?.flightNo, flight?.depDate, flight?.depTime, flight?.onward?.flightNo,
-    flight?.onward?.depDate, flight?.onward?.depTime, flight?.priceGBP, flightQuery?.returnDate, flightQuery?.adults, flightQuery?.children,
+    flight?.onward?.depDate, flight?.onward?.depTime, flight?.priceGBP, flight?.cabin, flightQuery?.returnDate, flightQuery?.adults, flightQuery?.children,
     stay && hotelQuery ? demoCheckoutKey(id, stay, hotelQuery) : null,
   ]);
 }

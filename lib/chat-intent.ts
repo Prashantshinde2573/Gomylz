@@ -43,7 +43,7 @@ export function classifyChatIntent(text: string, context: Context): ChatIntent {
   const trip = tripWords.test(text) && !/\b(?:return|round|one[ -]way) trip\b/i.test(text);
   const places = collectFlightIntake(text, context.today);
   const budget = travelBudget(text, 1, Boolean(context.discovery)) !== undefined;
-  const preference = amenityAsk || preferenceWords.test(text) || budget || Boolean(preferredAirline(text)) || /\b(?:less expensive|lower price|any (?:fare|time)|stops? (?:are )?(?:fine|okay)|connections? (?:are )?(?:fine|okay)|include connections)\b/i.test(text);
+  const preference = /\b(?:after|before)\s*\d{1,2}(?::\d\d)?\s*(?:am|pm)\b/i.test(text) || amenityAsk || preferenceWords.test(text) || budget || Boolean(preferredAirline(text)) || /\b(?:less expensive|lower price|any (?:fare|time)|stops? (?:are )?(?:fine|okay)|connections? (?:are )?(?:fine|okay)|include connections)\b/i.test(text);
   const discover = discoveryWords.test(text) && !places.to;
   const flightChange = flightEdit.test(text);
   const stayChange = stayEdit.test(text);
@@ -141,7 +141,9 @@ export function updateFlightPreferences(current: FlightPreferences, text: string
   if (/\b(?:direct|non[ -]?stop)\b/i.test(text)) next.stops = "direct";
   if (/\b(?:stops? (?:are )?(?:fine|okay)|any number of stops|include connections)\b/i.test(text)) next.stops = "any stops";
   const time = text.match(/\b(?:morning|afternoon|evening|at night|night departures?)\b/i);
-  if (time) next.time = time[0];
+  const threshold = text.match(/\b(after|before)\s*(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/i);
+  if (threshold) next.time = threshold[0].toLowerCase();
+  else if (time) next.time = time[0];
   if (/\bany (?:departure )?time\b/i.test(text)) delete next.time;
   if (/\b(?:bags?|luggage|baggage)\b/i.test(text)) next.bags = "checked bag";
   if (/\b(?:no|without) (?:checked )?(?:bags?|luggage|baggage)\b/i.test(text)) delete next.bags;
