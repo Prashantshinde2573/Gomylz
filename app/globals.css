@@ -10279,29 +10279,12 @@ main h2 {
 }
 
 .prompt-send[data-sending=true] .prompt-send-plane {
-  animation: prompt-takeoff .6s cubic-bezier(.22, .7, .2, 1) both
+  animation: prompt-acknowledge 220ms ease-in-out
 }
 
-@keyframes prompt-takeoff {
-  0% {
-    transform: translate(0, 0);
-    opacity: 1
-  }
-
-  35% {
-    transform: translate(18px, -8px);
-    opacity: 0
-  }
-
-  36% {
-    transform: translate(-16px, 8px);
-    opacity: 0
-  }
-
-  100% {
-    transform: translate(0, 0);
-    opacity: 1
-  }
+@keyframes prompt-acknowledge {
+  0%, 100% { opacity: 1 }
+  45% { opacity: .74 }
 }
 
 @media(prefers-reduced-motion:reduce) {
