@@ -89,3 +89,13 @@
  .matrix th span{min-height:2.6em}
  .matrix button{min-height:40px}
 }
+
+.offer .arrival{
+  grid-column:2 / -1;
+  font-size:12px;
+  line-height:1.4;
+  font-weight:600;
+  color:#076966;
+  text-align:left;
+}
+.offer .nextLeg .arrival{display:block;margin-top:3px}

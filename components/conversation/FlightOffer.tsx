@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import { ChevronDown, Plane, Check, Minus } from "lucide-react";
 import { cabinFare, demoFlightSegments, travellersText, type Flight, type TripQuery } from "@/lib/demo";
-import { fmtShort, fmtDuration, fmtLong } from "@/lib/dates";
+import { addDays, fmtShort, fmtDuration, fmtLong } from "@/lib/dates";
 import ui from "./FlightOffer.module.css";
 
 type Props = {
@@ -15,6 +15,14 @@ export function departurePeriod(minutes: number) {
   if (minutes < 720) return "Morning";
   if (minutes < 1020) return "Afternoon";
   return "Evening";
+}
+
+function arrivalLabel(leg: Flight) {
+  if (leg.arrDate === leg.depDate) return "";
+  const day = leg.arrDate === addDays(leg.depDate, 1) ? "next day" :
+    leg.arrDate === addDays(leg.depDate, -1) ? "previous day" : "";
+  const year = leg.arrDate.slice(0,4) !== leg.depDate.slice(0,4) ? " " + leg.arrDate.slice(0,4) : "";
+  return `Arrives ${day ? day + " · " : ""}${fmtShort(leg.arrDate)}${year}`;
 }
 
 export function FlightOffer({ searchId, flight: f, query, index, format, open, selected, selectedCabin, compared, expired, lowest, onToggle, onCompare, onSelect }: Props) {
@@ -57,15 +65,16 @@ export function FlightOffer({ searchId, flight: f, query, index, format, open, s
   return <article className={ui.offer} ref={card} data-selected={selected} data-mylz-search={searchId} data-mylz-product="flight" data-mylz-option={f.id}
     data-mylz-cabin={shown.cabin} data-mylz-nonstop={!f.stops && !f.onward?.stops}>
     <button className={ui.row} type="button" aria-expanded={open} aria-controls={panelId}
-      aria-label={`${open ? "Hide details" : "Flight details"} · ${f.airline} ${f.flightNo} · ${f.depTime} to ${f.arrTime} · ${format(shown.priceGBP)}`} onClick={toggle}>
+      aria-label={`${open ? "Hide details" : "Flight details"} · ${f.airline} ${f.flightNo} · ${f.depTime} to ${f.arrTime} ${arrivalLabel(f)} · ${format(shown.priceGBP)}`} onClick={toggle}>
       <span className={ui.mark}>{f.flightNo.slice(0,2)}</span>
-      <span><strong>{f.depTime} – {f.arrTime}{f.arrDate !== f.depDate && <sup>+1</sup>}</strong><small>{index+1}. {f.airline} · {f.flightNo}</small></span>
+      <span><strong>{f.depTime} – {f.arrTime}</strong><small>{index+1}. {f.airline} · {f.flightNo}</small></span>
       <span><strong>{fmtDuration(f.durationMin)}</strong><small>{f.fromCode} → {f.toCode}</small></span>
       <span><strong>{f.stops ? `${f.stops} stop${f.stops > 1 ? "s" : ""}` : "Nonstop"}</strong><small>{shown.cabin}</small></span>
       <span className={ui.price}><strong>{format(shown.priceGBP)}</strong><small>{selected ? "Selected" : lowest ? "Lowest total" : query.returnDate ? "Round trip" : "Trip total"}</small></span>
       <ChevronDown size={19} aria-hidden="true"/>
+      {f.arrDate !== f.depDate && <span className={ui.arrival}>{arrivalLabel(f)}</span>}
     </button>
-    {f.onward && <small className={ui.nextLeg}>{f.onward.fromCode} → {f.onward.toCode} · {fmtShort(f.onward.depDate)} · {f.onward.depTime} – {f.onward.arrTime}</small>}
+    {f.onward && <small className={ui.nextLeg}>{f.onward.fromCode} → {f.onward.toCode} · {fmtShort(f.onward.depDate)} · {f.onward.depTime} – {f.onward.arrTime}{f.onward.arrDate !== f.onward.depDate && <span className={ui.arrival}>{arrivalLabel(f.onward)}</span>}</small>}
     <div id={panelId} hidden={!open} className={ui.panel}>
       {open && <>
         <div className={ui.actions}><h4>Choose your fare</h4>

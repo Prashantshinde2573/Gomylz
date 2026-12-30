@@ -276,17 +276,24 @@ export function InChatCheckout({ id, flight, stay, flightQuery, hotelQuery, expi
           <aside className={ui.summary} aria-label="Trip and price summary">
             <p className={ui.kicker}>Your itinerary</p>
             <h3>{place ?? "Trip summary"}</h3>
-            {flightInfo && <div className={ui.routeLine} aria-hidden="true"><i/><Plane size={17}/><i/></div>}
-            {flightInfo && <div className={ui.segment}><Plane size={19} aria-hidden="true" /><div><strong>{flightInfo.route}</strong><span>{flightInfo.airline} · {flightInfo.cabin} · {flightInfo.guests}</span>
-              {flightInfo.legs.map((leg, i) => <span key={i}>{flightInfo.legs.length > 1 && leg.route + " · "}{leg.airline !== flightInfo.airline && leg.airline + " · "}{fullDate(leg.date)} · {leg.departure}–{leg.arrival}{leg.date !== leg.arrivalDate ? " (+1 day)" : ""}</span>)}
-              <span>{flightInfo.bagAllowance}</span>
-              {flightQuery?.returnDate && !flightInfo.legs.some(leg => leg.date === flightQuery.returnDate) && <span>Outbound only · no return flight in this selection</span>}
-            </div></div>}
+            {flightInfo && <>
+              <p className={ui.party}>{flightInfo.cabin} · {flightInfo.guests}</p>
+              {legs.map(leg => <section className={ui.flightLeg} key={leg.flightNo + leg.depDate}>
+                <div className={ui.carrier}>{leg.airline} · {leg.flightNo}</div>
+                <div className={ui.schedule}>
+                  <div><strong>{leg.fromCode}</strong><time>{leg.depTime}</time><small>{fmtLong(leg.depDate)}</small></div>
+                  <div className={ui.routeLine} aria-hidden="true"><i/><Plane size={16}/><i/></div>
+                  <div><strong>{leg.toCode}</strong><time>{leg.arrTime}</time><small>{fmtLong(leg.arrDate)}</small></div>
+                </div>
+              </section>)}
+              <p className={ui.allowance}><Luggage size={15} aria-hidden="true"/>{flightInfo.bagAllowance}</p>
+              {flightQuery?.returnDate && !legs.some(leg => leg.depDate === flightQuery.returnDate) && <p className={ui.fareRules}>Outbound only · no return flight in this selection</p>}
+            </>}
             {stay && hotelQuery && <div className={ui.segment}><BedDouble size={19} aria-hidden="true" /><div><strong>{stay.name}</strong><span>{booking?.roomName} · {booking?.rateName}</span><span>{fmtLong(hotelQuery.date)} to {hotelQuery.returnDate && fmtLong(hotelQuery.returnDate)} · {stay.nights} {stay.nights === 1 ? "night" : "nights"}</span><span>{travellersText(hotelQuery)} · {hotelQuery.rooms ?? 1} {(hotelQuery.rooms ?? 1) === 1 ? "room" : "rooms"}</span></div></div>}
             {booking && <details className={ui.policy}><summary>Cancellation terms</summary>
               <p>{booking.refundable && booking.cancelUntil ? `Cancel free until ${fullDate(booking.cancelUntil)}. ${format(booking.cancellationFeeGBP)} after that.` : "Non-refundable rate."}</p>
             </details>}
-            {flight && <p className={ui.fareRules}>{flight.refundable ? "Refundable" : "Non-refundable"} · {flight.changeFeeGBP === null ? "Changes not allowed" : `Changes from ${format(flight.changeFeeGBP)} plus fare difference`}</p>}
+            {flight && <p className={ui.fareRules}>{flight.refundable ? "Refundable" : "Non-refundable"} · {flight.changeFeeGBP === null ? "Changes not allowed" : flight.changeFeeGBP === 0 ? "No change fee. Fare difference applies." : `Changes from ${format(flight.changeFeeGBP)} plus fare difference`}</p>}
             <dl className={ui.summaryPrice}>
               {flight && <div><dt>Flights</dt><dd>{format(quote.flightTotal)}</dd></div>}
               {stay && <div><dt>Stay</dt><dd>{format(quote.stayTotal)}</dd></div>}
